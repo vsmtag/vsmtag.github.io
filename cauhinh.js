@@ -5,7 +5,7 @@
 self.VSMT = {
 
   // 1) Link app chấm công (link có đuôi /exec trong Apps Script → Triển khai)
-  appUrl: 'DAN_LINK_EXEC_VAO_DAY',
+  appUrl: 'https://script.google.com/macros/s/AKfycbzTPtWH3DcxsxuKW6TgmKNPIZOOT7099_S7PhZyya2JdSv7i_CgvrkRrbqjHZNKkXdC/exec',
 
   // 2) Firebase: dán các giá trị trong "firebaseConfig" (Firebase → Cài đặt dự án → Ứng dụng web)
   //    Để trống nếu chưa làm phần thông báo, trang vẫn chạy bình thường.
