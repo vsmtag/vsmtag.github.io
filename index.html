@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chấm công AG</title>
+<meta name="description" content="Chấm công hằng ngày cho các tổ của Bộ phận VSMT An Giang">
+<meta name="theme-color" content="#0b4f35">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chấm công AG">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html,body{margin:0;height:100%;background:#0b4f35;overflow:hidden;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  body{padding-top:env(safe-area-inset-top);box-sizing:border-box}
+  #app{display:block;width:100%;height:100%;border:0;background:transparent}
+  #load{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:14px;color:#fff;
+    background:radial-gradient(circle at 15% 10%,rgb(120 240 170/.45),transparent 40%),radial-gradient(circle at 90% 85%,rgb(40 190 110/.45),transparent 45%),linear-gradient(165deg,#04241a,#0b4f35 55%,#178a55);transition:opacity .4s}
+  #load img{width:104px;height:104px;border-radius:26px;box-shadow:0 10px 30px rgb(0 0 0/.35)}
+  #load b{font-size:20px}
+  #load span{opacity:.85;font-size:14px}
+  #load.gone{opacity:0;pointer-events:none}
+  #bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;display:none;gap:10px;align-items:center;
+    padding:12px 14px;border-radius:18px;color:#fff;background:rgb(8 60 40/.88);border:1px solid rgb(255 255 255/.3);
+    box-shadow:0 12px 30px rgb(0 0 0/.35);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+  #bar.on{display:flex}
+  #bar p{margin:0;flex:1;font-size:14px}
+  #bar button{min-height:42px;border:0;border-radius:12px;padding:0 14px;font:inherit;font-weight:700;cursor:pointer}
+  #ok{background:linear-gradient(135deg,#7df0a8,#22b46a);color:#05301f}
+  #no{background:rgb(255 255 255/.15);color:#fff}
+  #msg{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:6;display:none;padding:12px 14px;border-radius:16px;
+    background:#fff;color:#0b2a1d;box-shadow:0 12px 30px rgb(0 0 0/.3);font-size:14px}
+  #msg.on{display:block}
+  #msg b{display:block}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<iframe id="app" title="Chấm công AG" allow="clipboard-write"></iframe>
+<div id="load"><img src="icon-192.png" alt=""><b>Bộ phận VSMT An Giang</b><span id="lt">Đang mở ứng dụng…</span></div>
+<div id="bar" role="dialog" aria-live="polite"><p id="bt">Bật thông báo để được nhắc khi quên chấm công.</p><button id="ok">Bật</button><button id="no">Để sau</button></div>
+<div id="msg" role="status"></div>
+
+<script src="cauhinh.js"></script>
+<script>
+{
+  const C = self.VSMT || {};
+  const $ = id => document.getElementById(id);
+  const frame = $('app');
+  const FB_VER = '10.14.1';
+  const ls = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+
+  // 1) Mở app chấm công bên trong trang
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(C.appUrl || '')) {
+    $('lt').textContent = 'Chưa có link app. Hãy dán link /exec vào file cauhinh.js.';
+  } else {
+    frame.src = C.appUrl;
+    frame.addEventListener('load', () => setTimeout(() => $('load').classList.add('gone'), 300));
+  }
+
+  // 2) Thông báo đẩy (Firebase)
+  const fbReady = !!(C.firebase && C.firebase.apiKey && C.firebase.messagingSenderId && C.vapidKey);
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const canPush = fbReady && 'serviceWorker' in navigator && 'Notification' in window && 'PushManager' in window;
+  let appWin = null, messaging = null, swReg = null;
+
+  function load(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+  async function initFirebase(){
+    if (messaging) return messaging;
+    swReg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
+    await load('https://www.gstatic.com/firebasejs/' + FB_VER + '/firebase-app-compat.js');
+    await load('https://www.gstatic.com/firebasejs/' + FB_VER + '/firebase-messaging-compat.js');
+    firebase.initializeApp(C.firebase);
+    messaging = firebase.messaging();
+    messaging.onMessage(p => toast((p.notification && p.notification.title) || 'Thông báo', (p.notification && p.notification.body) || ''));
+    return messaging;
+  }
+  async function sendToken(){
+    try {
+      const m = await initFirebase();
+      const token = await m.getToken({ vapidKey: C.vapidKey, serviceWorkerRegistration: swReg });
+      if (token && appWin) appWin.postMessage({ t: 'vsmt-fcm', token, dev: (isIOS ? 'iPhone' : /Android/i.test(navigator.userAgent) ? 'Android' : 'Máy tính') + (standalone ? ' (app)' : '') }, '*');
+    } catch (e) { console.warn('Không lấy được mã thông báo', e); }
+  }
+  function toast(title, body){
+    const m = $('msg'); m.textContent = ''; const b = document.createElement('b'); b.textContent = title; m.appendChild(b); m.appendChild(document.createTextNode(body));
+    m.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => m.classList.remove('on'), 8000);
+  }
+  function offer(){
+    if (!fbReady || ls.get('vsmt_push_later') === new Date().toDateString()) return;
+    if (isIOS && !standalone) {        // iPhone chỉ nhận thông báo khi đã thêm vào màn hình chính
+      if (ls.get('vsmt_ios_hint')) return;
+      $('bt').textContent = 'Để nhận thông báo nhắc chấm công trên iPhone: bấm nút Chia sẻ → "Thêm vào MH chính", rồi mở app từ màn hình chính.';
+      $('ok').textContent = 'Đã hiểu'; $('ok').onclick = () => { ls.set('vsmt_ios_hint', '1'); $('bar').classList.remove('on'); };
+      $('no').hidden = true; $('bar').classList.add('on'); return;
+    }
+    if (!canPush) return;
+    if (Notification.permission === 'granted') { sendToken(); return; }
+    if (Notification.permission === 'denied') return;
+    $('ok').onclick = async () => {
+      $('bar').classList.remove('on');
+      const r = await Notification.requestPermission();
+      if (r === 'granted') { await sendToken(); toast('Đã bật thông báo', 'Bạn sẽ được nhắc khi tổ chưa lưu chấm công.'); }
+    };
+    $('bar').classList.add('on');
+  }
+  $('no').onclick = () => { ls.set('vsmt_push_later', new Date().toDateString()); $('bar').classList.remove('on'); };
+
+  // 3) Nói chuyện với app chấm công bên trong
+  addEventListener('message', e => {
+    const d = e.data;
+    if (!d || typeof d !== 'object' || typeof d.t !== 'string' || d.t.indexOf('vsmt-') !== 0) return;
+    if (!/(^|\.)google\.com$|(^|\.)googleusercontent\.com$/.test(new URL(e.origin).hostname)) return;
+    if (d.t === 'vsmt-ready') {          // app đã đăng nhập xong
+      appWin = e.source;
+      appWin.postMessage({ t: 'vsmt-hello' }, '*');
+      $('load').classList.add('gone');
+      offer();
+    }
+    if (d.t === 'vsmt-reload') location.reload();
+  });
+}
+</script>
+</body>
+</html>

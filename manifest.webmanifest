@@ -1,0 +1,17 @@
+{
+  "name": "Chấm công AG - Bộ phận VSMT An Giang",
+  "short_name": "Chấm công AG",
+  "description": "Chấm công hằng ngày cho các tổ của Bộ phận VSMT An Giang",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b4f35",
+  "theme_color": "#0b4f35",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
