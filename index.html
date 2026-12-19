@@ -14,115 +14,669 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-  html,body{margin:0;height:100%;background:#0b4f35;overflow:hidden;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-  body{padding-top:env(safe-area-inset-top);box-sizing:border-box}
-  #app{display:block;width:100%;height:100%;border:0;background:transparent}
-  #load{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:14px;color:#fff;
-    background:radial-gradient(circle at 15% 10%,rgb(120 240 170/.45),transparent 40%),radial-gradient(circle at 90% 85%,rgb(40 190 110/.45),transparent 45%),linear-gradient(165deg,#04241a,#0b4f35 55%,#178a55);transition:opacity .4s}
-  #load img{width:104px;height:104px;border-radius:26px;box-shadow:0 10px 30px rgb(0 0 0/.35)}
-  #load b{font-size:20px}
-  #load span{opacity:.85;font-size:14px}
-  #load.gone{opacity:0;pointer-events:none}
-  #bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;display:none;gap:10px;align-items:center;
-    padding:12px 14px;border-radius:18px;color:#fff;background:rgb(8 60 40/.88);border:1px solid rgb(255 255 255/.3);
-    box-shadow:0 12px 30px rgb(0 0 0/.35);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-  #bar.on{display:flex}
-  #bar p{margin:0;flex:1;font-size:14px}
-  #bar button{min-height:42px;border:0;border-radius:12px;padding:0 14px;font:inherit;font-weight:700;cursor:pointer}
-  #ok{background:linear-gradient(135deg,#7df0a8,#22b46a);color:#05301f}
-  #no{background:rgb(255 255 255/.15);color:#fff}
-  #msg{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:6;display:none;padding:12px 14px;border-radius:16px;
-    background:#fff;color:#0b2a1d;box-shadow:0 12px 30px rgb(0 0 0/.3);font-size:14px}
-  #msg.on{display:block}
-  #msg b{display:block}
-  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+:root{--bg:#fff;--ink:#111418;--mute:#5b6470;--line:#e3e7ec;--card:#f5f7fa;--blue:#12935a;--deep:#0b4f35;--grad:linear-gradient(135deg,#073a27 0%,#0f6b43 48%,#2fb36c 100%);--red:#e6261f;--amber:#ffb400;--green:#00a05a;--offbg:#fff1f0;--okbg:#e6f6ee}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1116;--ink:#eef1f5;--mute:#9aa4b1;--line:#262c35;--card:#161b22;--offbg:#2a1513;--okbg:#10281d}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+header{position:relative;overflow:hidden;background:var(--grad);color:#fff;padding:18px 16px 0}
+header::before,body.auth::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 85% 0%,rgb(160 255 200/.35),transparent 45%),
+  repeating-linear-gradient(0deg,rgb(255 255 255/.05) 0 1px,transparent 1px 44px),
+  repeating-linear-gradient(90deg,rgb(255 255 255/.05) 0 1px,transparent 1px 44px)}
+header .in{max-width:900px;margin:0 auto;position:relative;z-index:1}
+header h1{font-size:28px;line-height:1.05;font-weight:800;margin:0;display:flex;align-items:center;gap:12px}
+.logo{width:48px;height:48px;border-radius:12px;flex:none;box-shadow:0 2px 8px rgb(0 0 0/.25)}
+.login .logo{width:96px;height:96px;border-radius:22px;justify-self:center;box-shadow:0 4px 16px rgb(0 0 0/.18)}
+header p{margin:4px 0 10px;opacity:.9;font-size:15px}
+#who{font-size:14px;margin-bottom:10px}
+#hbtn{display:flex;gap:6px;margin-bottom:10px}#hbtn[hidden]{display:none}
+#sync{align-self:center;font-size:13px;opacity:.9}
+@keyframes pulse{50%{opacity:.4}}#sync{animation:pulse 1.2s infinite}
+#hbtn button{background:rgb(255 255 255/.16);border:1px solid rgb(255 255 255/.3);color:#fff;border-radius:12px;min-height:40px;padding:0 12px;font-size:14px;font-weight:600;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.exp{margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:14px;display:grid;gap:10px}
+.exp p{margin:0;font-size:14px;color:var(--mute)}
+.exp a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;font-weight:800;text-decoration:none}
+.exp a.dl{background:var(--green);color:#fff}
+.exp a.dr{border:1px solid var(--line);color:var(--ink)}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;color:#fff;opacity:.85;padding:12px 14px;min-height:44px;border-radius:10px 10px 0 0;font-weight:600}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:900px;margin:0 auto;padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.bar label,.login label{display:grid;gap:4px;font-size:13px;color:var(--mute);flex:1 1 150px}
+input,select{min-height:46px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.msg{padding:28px 16px;text-align:center;color:var(--mute)}
+.msg b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.login{max-width:380px;margin:12px auto;display:grid;gap:14px}
+.login h2{margin:0;font-size:24px}
+.primary{min-height:50px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;font-size:16px;padding:0 22px}
+.primary:disabled{background:var(--line);color:var(--mute)}
+.err{color:var(--red);font-size:14px;min-height:20px}
+.sum{display:flex;gap:10px;margin-bottom:14px}
+.sum div{flex:1;background:var(--card);border-radius:12px;padding:10px 12px}
+.sum b{display:block;font-size:28px;line-height:1.1}
+.sum span{font-size:13px;color:var(--mute)}
+.sum .off b{color:var(--red)}
+.hint{margin:0 0 4px;font-size:14px;color:var(--mute)}
+.grp{margin:18px 0 6px;font-weight:800;font-size:15px;color:var(--blue)}
+.row{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 4px 8px 10px;border:0;border-bottom:1px solid var(--line);background:none;text-align:start}
+.row .n{flex:1}
+.row small{color:var(--mute);font-size:13px}
+.row.off{background:var(--offbg)}
+.code{display:inline-grid;place-items:center;min-width:44px;height:36px;padding:0 8px;border-radius:9px;font-weight:800;background:var(--okbg);color:var(--green)}
+.off .code{background:var(--red);color:#fff}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px;gap:4px;margin-bottom:14px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;font-weight:700;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--blue);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.row.tc .code{background:#d9f3e5;color:var(--blue)}
+td.o{color:var(--blue);font-weight:700}
+.hrs{display:grid;gap:12px}
+.hrs input{font-size:22px;text-align:center;font-weight:800}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chips button{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;font-size:16px}
+#upd{background:var(--amber);color:#111;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px;font-weight:600}
+#upd a{color:#111;display:inline-block;margin-left:6px;font-weight:800}
+.lv{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;display:grid;gap:8px}
+.lv .top{display:flex;gap:10px;align-items:center}.lv .top .n{flex:1}.lv small{color:var(--mute);font-size:13px}
+.bal{font-size:13px;font-weight:700;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.bal.ok{background:var(--okbg);color:var(--green)}.bal.no{background:var(--red);color:#fff}
+.lv .btns button{min-height:44px}
+.chips2{display:flex;flex-wrap:wrap;gap:8px}.chips2 button{min-height:40px;padding:0 12px;font-size:14px}
+.lvmore{margin:16px 0}.lvmore summary{cursor:pointer;font-weight:700;padding:10px 0;color:var(--mute)}
+.info{background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+h2.sec2{font-size:18px;margin:18px 0 8px}
+input.search{width:100%;margin-bottom:10px}
+td.neg{color:#fff;background:var(--red);font-weight:800}
+.row.half{background:light-dark(#fff8e1,#2a2410)}.half .code{background:var(--amber);color:#111}
+td.h{background:var(--amber);color:#111;font-weight:800}
+.acc{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:12px 14px;margin-bottom:10px;min-height:64px}
+.acc .n{flex:1}.acc b{display:block}.acc small{color:var(--mute);font-size:13px}
+.tag{font-size:12px;border-radius:20px;padding:3px 9px;background:var(--card);white-space:nowrap}
+.tag.x{background:var(--okbg);color:var(--green);font-weight:600}
+.form{display:grid;gap:12px;border:2px solid var(--blue);border-radius:14px;padding:14px;margin-bottom:14px}
+.form h3{margin:0;font-size:18px}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.form .chk{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--ink);min-height:44px}
+.form .chk input{width:22px;height:22px;min-height:0}
+.form .pw{display:flex;gap:8px}.form .pw input{flex:1}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.sec{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 16px;font-weight:600}
+.del{min-height:48px;border:0;border-radius:12px;background:none;color:var(--red);padding:0 12px;font-weight:600;margin-left:auto}
+.save{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;margin-top:12px}
+.save span{font-size:14px;color:var(--mute)}
+.ro{background:#fff8e1;color:#5a4500;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+#sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:end;justify-content:center;z-index:9}
+#sheet.on{display:flex}
+#sheet .box{background:var(--bg);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#sheet h2{font-size:20px;margin:0 0 2px}
+#sheet p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.codes button{display:flex;gap:10px;align-items:center;min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:6px 10px;text-align:start;font-size:14px}
+.codes button b{min-width:40px;height:34px;display:grid;place-items:center;border-radius:8px;background:var(--red);color:#fff;font-size:15px}
+.codes button.ok b{background:var(--green)}
+.codes button[aria-pressed=true]{border:2px solid var(--blue)}
+#shX{margin-top:10px;width:100%;min-height:46px;border:0;border-radius:12px;background:var(--card);font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--line);padding:4px 5px;text-align:center;white-space:nowrap}
+th{background:var(--card);font-weight:600}
+.nm{position:sticky;left:0;background:var(--bg);text-align:start;z-index:1;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+td.g{background:var(--card);text-align:start;font-weight:800;color:var(--blue)}
+td.a{color:#fff;background:var(--red);font-weight:800}
+td.p{color:var(--green)}
+.we{background:var(--card)}
+td.t{font-weight:800}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:12px}
+.legend b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.primary{background:linear-gradient(135deg,#1fb36a,#0e7a47)!important;box-shadow:0 6px 18px rgb(18 147 90/.35)}
+.primary:disabled{background:var(--line)!important;box-shadow:none}
+/* Màn hình đăng nhập: nền gradient xanh lá + thẻ kính mờ */
+body.auth{min-height:100vh;min-height:100dvh;position:relative;
+  background:radial-gradient(circle at 15% 10%,rgb(120 240 170/.45),transparent 40%),radial-gradient(circle at 90% 85%,rgb(40 190 110/.45),transparent 45%),linear-gradient(165deg,#04241a,#0b4f35 55%,#178a55)}
+body.auth header{display:none}
+body.auth main{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px}
+body.auth .login{width:100%;max-width:400px;margin:0;padding:28px 22px 24px;border-radius:28px;color:#fff;
+  background:linear-gradient(160deg,rgb(255 255 255/.22),rgb(255 255 255/.06));
+  border:1px solid rgb(255 255 255/.35);box-shadow:0 20px 50px rgb(0 0 0/.35),inset 0 1px 0 rgb(255 255 255/.45);
+  backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%)}
+body.auth .login h1{margin:0;text-align:center;font-size:26px;line-height:1.2;font-weight:800;text-shadow:0 2px 10px rgb(0 0 0/.25)}
+body.auth .login h2{margin:4px 0 0;font-size:17px;font-weight:600;text-align:center;opacity:.85}
+body.auth .login label{color:rgb(255 255 255/.85)}
+body.auth .login input{background:rgb(255 255 255/.9);border:1px solid rgb(255 255 255/.6);color:#0b2a1d;border-radius:14px}
+body.auth .login .rem{display:flex;align-items:center;gap:10px;font-size:15px;color:#fff;min-height:44px;cursor:pointer}
+body.auth .login .rem input{width:22px;height:22px;min-height:0;margin:0;accent-color:#22b46a;flex:none}
+body.auth .login .err{color:#ffd9d6;text-align:center}
+body.auth .login .primary{border-radius:16px;min-height:52px;background:linear-gradient(135deg,#7df0a8,#22b46a 55%,#0e7a47)!important;color:#05301f;text-shadow:none}
+body.auth .login .logo{width:104px;height:104px;border-radius:26px;box-shadow:0 10px 30px rgb(0 0 0/.35),0 0 0 1px rgb(255 255 255/.25)}
+header h1{font-size:22px;white-space:nowrap}
+#sync{color:#fff}
+nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav button{white-space:nowrap;flex:none;padding:12px 12px}
+.save button{white-space:nowrap;flex:none}
+body.auth .login h1{font-size:24px}
+header{padding-top:calc(18px + env(safe-area-inset-top))}
+body.auth main{padding-top:calc(24px + env(safe-area-inset-top))}
+#pbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;display:none;gap:10px;align-items:center;
+  padding:12px 14px;border-radius:18px;color:#fff;background:rgb(8 60 40/.92);border:1px solid rgb(255 255 255/.3);
+  box-shadow:0 12px 30px rgb(0 0 0/.35);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#pbar.on{display:flex}#pbar p{margin:0;flex:1;font-size:14px}
+#pbar button{min-height:42px;border:0;border-radius:12px;padding:0 14px;font-weight:700}
+#pok{background:linear-gradient(135deg,#7df0a8,#22b46a);color:#05301f}#pno{background:rgb(255 255 255/.15);color:#fff}
+#pmsg{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:21;display:none;padding:12px 14px;border-radius:16px;
+  background:#fff;color:#0b2a1d;box-shadow:0 12px 30px rgb(0 0 0/.3);font-size:14px}#pmsg.on{display:block}#pmsg b{display:block}
 </style>
 </head>
 <body>
-<iframe id="app" title="Chấm công AG" allow="clipboard-write"></iframe>
-<div id="load"><img src="icon-192.png" alt=""><b>Bộ phận VSMT An Giang</b><span id="lt">Đang mở ứng dụng…</span></div>
-<div id="bar" role="dialog" aria-live="polite"><p id="bt">Bật thông báo để được nhắc khi quên chấm công.</p><button id="ok">Bật</button><button id="no">Để sau</button></div>
-<div id="msg" role="status"></div>
+<header><div class="in">
+  <h1><img class="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAMAAADVRocKAAABgFBMVEXa5dw0X2CV3sZGbm2r1J9vjI9ixXNYkoqIpqCAy2CZzYmW65ABGiMojVhLc3F3uGtv2aKLxXmuwr5feoJXgnqquLyuvcDP19gGNEENUD4UUkU+sodffoGBu32FoZ61yMQWVkkOR0UHOEEqdlEjaEscZE1Jllg2hVX+/v5KqGo1l2sFNj1zxmhtt1wvh2tYpFppuGhWtWmN1mxPqI1GmWwoeWliq1qN14hCjlVwx5A7om0HRDt1xV3K95RRtY6R166s542Dym4AKDI7klwoWFdquY/3+vnm6+tLmYay5ciPp6er57YcdFY0Z2UbeWZNdXJph4l2lZRkq2lzxKuGyK2muLhTtaW2x8aL1V2X5o7b4+Jt14qIzI7O2dcZZ2I6l4VZxYe09JE0i4JlqJFpuaZ35Y+bs7HE6dWo5XdOiHlVtFys3MbN2Nc9pYiCmpoWR0lFbG121HGj2rweg2c0XWJxlY6R5Hqw8tMhTU+X47bF8NHS+uckWVMsZVdRfHVVwaq3nDBaAAAAgHRSTlMVov+ha2jw/0X1j//z/3/Q/6Q4fYA4///Z/9n/////OP7+/v//////AP///v7+///+//////////////3+//////79//7///////////////////////////////////////////////////8R///V//////95////////0dGA/4aAWn4AAA9VSURBVHhelZqJe9s20ofVpEm723bb7Z7fTYiiaYAUTBKkaVKyKMm6D0uyJDu+bzuJczd3r399nwF4yZbzZeeJLSs258X8ZjAAQWUW05b58c3dXyVJUsByscmJqaqsCltYWVmIbYnbsvH9n7/MzHhcTL998uZX6T8ksFv9R95VdSUNCP3n88v55fz3M4wE8OSvqMC9hwHcFkFoNwHLy/nI/phEEQO+/s/I/Q1ASqFEopWFWKElEcHysiEARj5//8sIEQH+lLj/fyIIVfoEIJ/X9XxECAFfpP2LHH9aopVUkkUEy3EEgvBnEYMAzPq/XkQpjaIMzCT5JqBYKUYEDvhtZvyfyEHiP53kuYCiXuSpBsDX1/xflyhOcsp/eh5cT3IeIigWRR4yi4tPnqOwPCO7loMIAP4rurq2Bgols2wJixTkDWG6rlcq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" alt="">Bộ phận VSMT An Giang</h1>
+  <div id="upd" hidden></div>
+  <div id="who"></div>
+  <div id="hbtn" hidden><button id="ref" aria-label="Làm mới">⟳ Làm mới</button><button id="out">Đăng xuất</button><span id="sync" hidden>Đang cập nhật…</span></div>
+  <nav id="tabs" role="tablist"></nav>
+</div></header>
+<main id="app"><div class="msg"><b>Đang mở ứng dụng…</b></div></main>
 
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="box">
+  <h2 id="shT"></h2><p id="shP"></p>
+  <div class="codes" id="codes"></div>
+  <button id="shX">Đóng</button>
+</div></div>
+
+<div id="pbar" role="dialog" aria-live="polite"><p id="pt">Bật thông báo để được nhắc khi tổ chưa lưu chấm công.</p><button id="pok">Bật</button><button id="pno">Để sau</button></div>
+<div id="pmsg" role="status"></div>
 <script src="cauhinh.js"></script>
 <script>
 {
-  const C = self.VSMT || {};
-  const $ = id => document.getElementById(id);
-  const frame = $('app');
-  const FB_VER = '10.14.1';
-  const ls = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+const DOW=['CN','T2','T3','T4','T5','T6','T7'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const vnDate=s=>parse(s).toLocaleDateString('vi-VN');
+const APP_URL=(self.VSMT&&self.VSMT.appUrl)||'';
+const api=(fn,...args)=>fetch(APP_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),redirect:'follow'})
+  .then(r=>{if(!r.ok)throw new Error('Mất kết nối máy chủ ('+r.status+'). Thử lại sau.');return r.json()},e=>{throw new Error('Không có mạng hoặc máy chủ không phản hồi.')})
+  .then(j=>{if(!j||!j.ok)throw new Error((j&&j.err)||'Lỗi không rõ');return j.data});
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-  // 1) Mở app chấm công bên trong trang
-  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(C.appUrl || '')) {
-    $('lt').textContent = 'Chưa có link app. Hãy dán link /exec vào file cauhinh.js.';
-  } else {
-    frame.src = C.appUrl;
-    frame.addEventListener('load', () => setTimeout(() => $('load').classList.add('gone'), 300));
-  }
+const VER='2026-12-19.3'; // phải trùng APP_VERSION trong Code.gs
+let tok=store.get('vsmt_tok'),prof=null,tab='day',team=null,date=null,month=null,mode='cong',mmode='cong',mteam=null,otm={};
+function checkVer(v){
+  if(!v||v===VER)return;
+  const u=$('upd');if(!u.hidden)return;
+  u.textContent='Có phiên bản mới của ứng dụng.';
+  const a=document.createElement('a');a.textContent='Bấm để cập nhật';
+  a.href='#';
+  a.addEventListener('click',e=>{if(inWrap){e.preventDefault();toTop({t:'vsmt-reload'});return}if(a.getAttribute('href')==='#'){e.preventDefault();location.reload()}});
+  u.appendChild(a);u.hidden=false;
+}
+let day=null,marks={},dirty=false,busy=false,pick=null,mon=null,note='';
 
-  // 2) Thông báo đẩy (Firebase)
-  const fbReady = !!(C.firebase && C.firebase.apiKey && C.firebase.messagingSenderId && C.vapidKey);
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const canPush = fbReady && 'serviceWorker' in navigator && 'Notification' in window && 'PushManager' in window;
-  let appWin = null, messaging = null, swReg = null;
+// ----- Thông báo đẩy (Firebase) -----
+let inWrap=false,pushTok='';
+function toTop(){} // không dùng ở bản GitHub
+const PV=self.VSMT||{},FB_VER='10.14.1';
+const fbReady=!!(PV.firebase&&PV.firebase.apiKey&&PV.firebase.messagingSenderId&&PV.vapidKey);
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const canPush=fbReady&&'serviceWorker' in navigator&&'Notification' in window&&'PushManager' in window;
+let messaging=null,swReg=null;
+function loadJs(src){return new Promise((ok,no)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=no;document.head.appendChild(x)})}
+async function initFb(){
+  if(messaging)return messaging;
+  swReg=await navigator.serviceWorker.register('firebase-messaging-sw.js');
+  await loadJs('https://www.gstatic.com/firebasejs/'+FB_VER+'/firebase-app-compat.js');
+  await loadJs('https://www.gstatic.com/firebasejs/'+FB_VER+'/firebase-messaging-compat.js');
+  firebase.initializeApp(PV.firebase);messaging=firebase.messaging();
+  messaging.onMessage(p=>ptoast((p.notification&&p.notification.title)||'Thông báo',(p.notification&&p.notification.body)||''));
+  return messaging;
+}
+async function sendPushToken(){
+  try{
+    const m=await initFb();
+    const t=await m.getToken({vapidKey:PV.vapidKey,serviceWorkerRegistration:swReg});
+    if(!t||!tok)return;
+    pushTok=t;
+    const key=(store.get('vsmt_user')||'')+'|'+t;
+    if(store.get('vsmt_fcm')===key)return;
+    const dev=(isIOS?'iPhone':/Android/i.test(navigator.userAgent)?'Android':'Máy tính')+(standalone?' (app)':'');
+    await api('registerPush',tok,t,dev);store.set('vsmt_fcm',key);
+  }catch(e){console.warn('Không bật được thông báo',e)}
+}
+function ptoast(title,body){const m=$('pmsg');m.textContent='';const b=document.createElement('b');b.textContent=title;m.appendChild(b);m.appendChild(document.createTextNode(body));m.classList.add('on');clearTimeout(ptoast.t);ptoast.t=setTimeout(()=>m.classList.remove('on'),8000)}
+function offerPush(){
+  if(!fbReady||store.get('vsmt_push_later')===new Date().toDateString())return;
+  if(isIOS&&!standalone){
+    if(store.get('vsmt_ios_hint'))return;
+    $('pt').textContent='Để nhận thông báo nhắc chấm công trên iPhone: bấm Chia sẻ → "Thêm vào MH chính" (bật "Mở dưới dạng ứng dụng web"), rồi mở app từ màn hình chính.';
+    $('pok').textContent='Đã hiểu';$('pok').onclick=()=>{store.set('vsmt_ios_hint','1');$('pbar').classList.remove('on')};
+    $('pno').hidden=true;$('pbar').classList.add('on');return;
+  }
+  if(!canPush||Notification.permission==='denied')return;
+  if(Notification.permission==='granted'){sendPushToken();return}
+  $('pok').onclick=async()=>{$('pbar').classList.remove('on');const r=await Notification.requestPermission();if(r==='granted'){await sendPushToken();ptoast('Đã bật thông báo','Bạn sẽ được nhắc khi tổ chưa lưu chấm công.')}};
+  $('pno').onclick=()=>{store.set('vsmt_push_later',new Date().toDateString());$('pbar').classList.remove('on')};
+  $('pbar').classList.add('on');
+}
 
-  function load(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
-  async function initFirebase(){
-    if (messaging) return messaging;
-    swReg = await navigator.serviceWorker.register('firebase-messaging-sw.js');
-    await load('https://www.gstatic.com/firebasejs/' + FB_VER + '/firebase-app-compat.js');
-    await load('https://www.gstatic.com/firebasejs/' + FB_VER + '/firebase-messaging-compat.js');
-    firebase.initializeApp(C.firebase);
-    messaging = firebase.messaging();
-    messaging.onMessage(p => toast((p.notification && p.notification.title) || 'Thông báo', (p.notification && p.notification.body) || ''));
-    return messaging;
+function errMsg(e){return String(e&&e.message||e).replace(/^Error:\s*/,'')}
+function handle(e){
+  if(errMsg(e).includes('AUTH')){store.del('vsmt_tok');store.del('vsmt_prof');store.del('vsmt_day');tok=null;prof=null;showLogin('Phiên đăng nhập đã hết hạn hoặc mật khẩu đã đổi. Vui lòng đăng nhập lại.');return true}
+  return false;
+}
+
+function showLogin(msg){
+  document.body.classList.add('auth');
+  $('who').textContent='';$('tabs').innerHTML='';$('hbtn').hidden=true;
+  $('app').innerHTML=`<form class="login" id="lf">${document.querySelector('h1 .logo').outerHTML}<h1>Bộ phận VSMT An Giang</h1><h2>Đăng nhập để chấm công</h2>
+  <label>Tên đăng nhập<input id="lu" autocomplete="username" autocapitalize="none" required></label>
+  <label>Mật khẩu<input id="lp" type="password" inputmode="numeric" autocomplete="current-password" required></label>
+  <label class="rem"><input type="checkbox" id="lr"> Ghi nhớ tên đăng nhập và mật khẩu</label>
+  <div class="err" id="le">${esc(msg||'')}</div>
+  <button class="primary" id="lb">Đăng nhập</button></form>`;
+  const rem=store.get('vsmt_rem')==='1';
+  $('lr').checked=rem;
+  $('lu').value=store.get('vsmt_user')||'';
+  if(rem)$('lp').value=store.get('vsmt_pw')||'';
+  ($('lu').value&&!$('lp').value?$('lp'):$('lu').value?$('lb'):$('lu')).focus();
+}
+async function doLogin(){
+  const u=$('lu').value.trim(),p=$('lp').value;
+  if(!u||!p)return;
+  $('lb').disabled=true;$('le').textContent='Đang đăng nhập…';
+  try{
+    const r=await api('login',u,p);
+    tok=r.token;store.set('vsmt_tok',tok);store.set('vsmt_user',u);
+    if($('lr').checked){store.set('vsmt_rem','1');store.set('vsmt_pw',p)}else{store.del('vsmt_rem');store.del('vsmt_pw')}
+    try{if(window.PasswordCredential&&$('lr').checked)navigator.credentials.store(new PasswordCredential({id:u,password:p})).catch(()=>{})}catch(e){}
+    prof=null;setProf(r);prefetch();
+  }catch(e){$('le').textContent=errMsg(e);$('lb').disabled=false}
+}
+function setProf(p,quiet){
+  document.body.classList.remove('auth');
+  setTimeout(offerPush,800);
+  const firstTime=!prof;
+  prof=p;if(firstTime||!p.teams.some(t=>t.id===team)){team=p.teams[0]?.id;date=p.today;month=p.today.slice(0,7);mteam=p.allTeams?'all':team}
+  checkVer(p.ver);
+  try{const c={...p};delete c.day;delete c.token;store.set('vsmt_prof',JSON.stringify(c))}catch(e){}
+  $('hbtn').hidden=false;
+  const role=p.title||(p.role==='admin'?'Trưởng bộ phận':p.role==='quanly'?'Quản lý chung':'Tổ trưởng '+(p.teams[0]?.name||''));
+  $('who').textContent=p.name+' · '+role;
+  if(!p.teams.length){$('app').innerHTML='<div class="msg"><b>Chưa được gán tổ</b>Báo trưởng bộ phận kiểm tra cột MaTo của tài khoản.</div>';return}
+  tabs();
+  if(p.day){putDay(team,date,p.day);if(tab==='day'&&!dirty)showDay(p.day)}
+  else if(!quiet)loadDay();
+}
+function tabs(){const t=[['day','Chấm công'],['month','Bảng tháng']];if(prof.canApprove)t.push(['phep','Duyệt phép']);if(prof.canManage)t.push(['acc','Tài khoản']);$('tabs').innerHTML=t.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}
+function teamSel(forMonth){
+  const ts=prof.teams;
+  if(forMonth&&prof.allTeams)return`<label>Tổ<select id="mteamSel"><option value="all" ${mteam==='all'?'selected':''}>Tất cả các tổ</option>${ts.map(t=>`<option value="${esc(t.id)}" ${t.id===mteam?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>`;
+  if(ts.length<2)return`<label>Tổ<select disabled><option>${esc(ts[0].name)}</option></select></label>`;
+  return`<label>Tổ<select id="teamSel">${ts.map(t=>`<option value="${esc(t.id)}" ${t.id===team?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>`;
+}
+function loading(t){$('app').innerHTML=`<div class="msg"><b>${esc(t||'Đang tải…')}</b></div>`}
+
+// ----- Bộ nhớ tạm trên máy: hiện ngay dữ liệu đã có, cập nhật ngầm phía sau -----
+const C={day:{},month:{},phep:null,acc:null};
+let syncN=0;
+function syncOn(){syncN++;$('sync').hidden=false}
+function syncOff(){if(--syncN<=0){syncN=0;$('sync').hidden=true}}
+function putDay(t,d,v){C.day[t+'|'+d]=v;if(d===localDay())try{store.set('vsmt_day',JSON.stringify({k:t+'|'+d,v}))}catch(e){}}
+function showDay(v){day=v;marks={...v.marks};otm={...(v.ot||{})};dirty=false;note='';checkVer(v.ver);renderDay()}
+function failBox(e,t){if(!handle(e)&&!$('app').querySelector('.row,table,.lv,.acc'))$('app').innerHTML=`<div class="msg"><b>${t||'Không tải được'}</b>${esc(errMsg(e))}</div>`}
+async function loadDay(){
+  const k=team+'|'+date,c=C.day[k];
+  if(c&&!dirty)showDay(c);else if(!c)loading('Đang tải danh sách…');
+  syncOn();
+  try{const v=await api('getDay',tok,team,date);putDay(team,date,v);if(k===team+'|'+date&&tab==='day'&&!dirty&&!busy)showDay(v)}
+  catch(e){if(tab==='day')failBox(e)}
+  finally{syncOff()}
+  prefetch();
+}
+let prefetched=false;
+function prefetch(){ // tải sẵn bảng tháng ở chế độ nền để chuyển tab tức thì
+  if(prefetched||!prof)return;prefetched=true;
+  const k=mteam+'|'+month;
+  api('getMonth',tok,mteam,month).then(v=>{C.month[k]=v}).catch(()=>{});
+}
+const label=c=>prof.codeNames[c]||c;
+function renderDay(){
+  if(tab!=='day')return;
+  const all=day.groups.flatMap(g=>g.people);
+  const off=all.filter(p=>marks[p.id]&&marks[p.id]!=='+').length;
+  const ed=day.editable;
+  let h=`<div class="bar">${teamSel()}<label>Ngày (${DOW[parse(date).getDay()]})<input type="date" id="dateIn" value="${date}"></label></div>`;
+  if(date>day.today)h+=`<div class="ro">Ngày ${esc(vnDate(date))} chưa tới: mặc định mọi người đi làm (+). Chỉ chấm trước cho người đã xin nghỉ có kế hoạch. <button class="sec" id="toToday" style="min-height:40px;margin-left:6px">Về hôm nay</button></div>`;
+  else if(date!==localDay())h+=`<div class="ro">Bạn đang xem ngày ${esc(vnDate(date))}, không phải hôm nay. <button class="sec" id="toToday" style="min-height:40px;margin-left:6px">Về hôm nay</button></div>`;
+  if(!ed)h+=`<div class="ro">Ngày này đã khoá, chỉ xem. Tổ trưởng chấm được các ngày trong tháng hiện tại và tối đa 31 ngày tới.</div>`;
+  h+=`<div class="seg"><button data-mode="cong" aria-pressed="${mode==='cong'}">Ngày công</button><button data-mode="tc" aria-pressed="${mode==='tc'}">Tăng ca (giờ)</button></div>`;
+  if(mode==='cong'){
+    h+=`<div class="sum"><div><b>${all.length-off}</b><span>Đi làm / ${all.length}</span></div><div class="off"><b>${off}</b><span>Nghỉ</span></div></div>`;
+    h+=`<p class="hint">Chỉ bấm vào người <b>nghỉ</b> để chọn ký hiệu. Ai không chấm được tính là đi làm (+).</p>`;
+  }else{
+    const ps=all.filter(p=>otm[p.id]>0),tot=ps.reduce((a,p)=>a+otm[p.id],0);
+    h+=`<div class="sum"><div><b>${ps.length}</b><span>Người có tăng ca</span></div><div><b>${+tot.toFixed(2)}</b><span>Tổng giờ</span></div></div>`;
+    h+=`<p class="hint">Bấm vào người có <b>tăng ca</b> để nhập số giờ trong ngày.</p>`;
   }
-  async function sendToken(){
-    try {
-      const m = await initFirebase();
-      const token = await m.getToken({ vapidKey: C.vapidKey, serviceWorkerRegistration: swReg });
-      if (token && appWin) appWin.postMessage({ t: 'vsmt-fcm', token, dev: (isIOS ? 'iPhone' : /Android/i.test(navigator.userAgent) ? 'Android' : 'Máy tính') + (standalone ? ' (app)' : '') }, '*');
-    } catch (e) { console.warn('Không lấy được mã thông báo', e); }
+  for(const g of day.groups){
+    h+=`<div class="grp">${esc(g.name)} · ${g.people.length}</div>`;
+    h+=g.people.map(p=>{
+      if(mode==='tc'){const v=otm[p.id]||0;
+        return`<button class="row${v?' tc':''}" data-p="${esc(p.id)}" ${ed?'':'disabled'}><span class="n">${esc(p.name)}</span><span class="code">${v?esc(String(v))+' giờ':'–'}</span></button>`}
+      const c=marks[p.id]||'+',o=c!=='+';
+      return`<button class="row${o?(c.includes('/-')?' half':' off'):''}" data-p="${esc(p.id)}" ${ed?'':'disabled'}><span class="n">${esc(p.name)}</span>${o?`<small>${esc(label(c))}</small>`:''}<span class="code">${esc(c)}</span></button>`}).join('');
   }
-  function toast(title, body){
-    const m = $('msg'); m.textContent = ''; const b = document.createElement('b'); b.textContent = title; m.appendChild(b); m.appendChild(document.createTextNode(body));
-    m.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => m.classList.remove('on'), 8000);
+  if(ed){
+    const st=note||(busy?'Đang lưu…':dirty?'Có thay đổi chưa lưu':day.saved?'Đã lưu ✓':'Chưa lưu ngày này (mặc định tất cả đi làm)');
+    h+=`<div class="save"><button class="primary" id="saveBtn" ${busy||(!dirty&&day.saved)?'disabled':''}>Lưu chấm công</button><span id="st" style="${note?'color:var(--red)':''}">${esc(st)}</span></div>`;
   }
-  function offer(){
-    if (!fbReady || ls.get('vsmt_push_later') === new Date().toDateString()) return;
-    if (isIOS && !standalone) {        // iPhone chỉ nhận thông báo khi đã thêm vào màn hình chính
-      if (ls.get('vsmt_ios_hint')) return;
-      $('bt').textContent = 'Để nhận thông báo nhắc chấm công trên iPhone: bấm nút Chia sẻ → "Thêm vào MH chính", rồi mở app từ màn hình chính.';
-      $('ok').textContent = 'Đã hiểu'; $('ok').onclick = () => { ls.set('vsmt_ios_hint', '1'); $('bar').classList.remove('on'); };
-      $('no').hidden = true; $('bar').classList.add('on'); return;
+  $('app').innerHTML=h;
+}
+async function save(){
+  if(busy)return;busy=true;note='';renderDay();
+  try{const v=await api('saveDay',tok,team,date,marks,otm);putDay(team,date,v);day=v;marks={...v.marks};otm={...(v.ot||{})};dirty=false;C.month={};C.phep=null;prefetched=false;setTimeout(prefetch,300)}
+  catch(e){if(handle(e)){busy=false;return}note='Chưa lưu được: '+errMsg(e)}
+  busy=false;renderDay();
+}
+
+function openSheet(pid){
+  const p=day.groups.flatMap(g=>g.people).find(x=>x.id===pid);if(!p)return;
+  pick=pid;$('shT').textContent=p.name;
+  if(mode==='tc'){
+    $('shP').textContent='Số giờ tăng ca ngày '+vnDate(date);
+    const v=otm[pid]||'';
+    $('codes').className='hrs';
+    $('codes').innerHTML=`<input id="hIn" type="number" inputmode="decimal" min="0" max="24" step="0.5" placeholder="0" aria-label="Số giờ tăng ca">
+      <div class="chips">${[1,1.5,2,2.5,3,4,4.5,5].map(x=>`<button data-h="${x}">${x}</button>`).join('')}</div>
+      <div class="btns"><button class="primary" data-hok="1">Xong</button><button class="sec" data-h="0">Không tăng ca</button></div>`;
+    $('hIn').value=v;$('sheet').classList.add('on');$('hIn').focus();return;
+  }
+  $('codes').className='codes';
+  $('shP').textContent='Chọn ký hiệu cho ngày '+vnDate(date);
+  const cur=marks[pid]||'+';
+  $('codes').innerHTML=prof.codes.map(c=>`<button data-c="${esc(c)}" class="${c==='+'?'ok':''}" aria-pressed="${c===cur}"><b>${esc(c)}</b><span>${esc(label(c))}</span></button>`).join('');
+  $('sheet').classList.add('on');
+}
+function closeSheet(){$('sheet').classList.remove('on');pick=null}
+
+async function loadMonth(){
+  const k=mteam+'|'+month,c=C.month[k];
+  if(c){mon=c;renderMonth()}else loading('Đang tải bảng tháng…');
+  syncOn();
+  try{const v=await api('getMonth',tok,mteam,month);C.month[k]=v;if(k===mteam+'|'+month&&tab==='month'){mon=v;checkVer(v.ver);renderMonth()}}
+  catch(e){if(tab==='month')failBox(e)}
+  finally{syncOff()}
+}
+function renderMonth(){
+  if(tab!=='month')return;
+  const[y,m]=month.split('-').map(Number),n=new Date(y,m,0).getDate(),td=mon.today;
+  const pad=x=>String(x).padStart(2,'0');
+  const days=[...Array(n)].map((_,i)=>({k:`${y}-${pad(m)}-${pad(i+1)}`,d:i+1,w:new Date(y,m-1,i+1).getDay()}));
+  let h=`<div class="bar">${teamSel(true)}<label>Tháng<input type="month" id="monIn" value="${month}" max="${td.slice(0,7)}"></label></div>`;
+  h+=`<div class="seg"><button data-mm="cong" aria-pressed="${mmode==='cong'}">Bảng công</button><button data-mm="tc" aria-pressed="${mmode==='tc'}">Bảng tăng ca</button></div>`;
+  if(mmode==='tc'){h+=otTable(days,n);}else{
+  h+=`<div class="scroll"><table><thead><tr><th class="nm">Họ và tên</th>${days.map(x=>`<th class="${x.w===0?'we':''}">${x.d}<br><small>${DOW[x.w]}</small></th>`).join('')}<th>Công</th><th>Phép</th><th>Lễ</th><th>No</th><th>Ô</th><th>O</th><th>Khác</th></tr></thead><tbody>`;
+  for(const g of mon.groups){
+    h+=`<tr><td class="g nm">${esc(g.name)}</td><td class="g" colspan="${n+7}"></td></tr>`;
+    for(const p of g.people){
+      const codes=[];
+      const cells=days.map(x=>{
+        if(x.k>td){const f=mon.days[x.k]?.[p.id];return`<td class="${f?'a':''}${x.w===0?' we':''}" ${f?'style="opacity:.55"':''}>${f?esc(f):''}</td>`}
+        const v=mon.days[x.k]?.[p.id]||'+';codes.push(v);
+        return`<td class="${v==='+'?'p':v.includes('/-')?'h':'a'}">${esc(v)}</td>`;
+      }).join('');
+      const t=tally(codes),z=v=>v||'';
+      h+=`<tr><td class="nm">${esc(p.name)}</td>${cells}<td class="t">${t.cong}</td><td>${z(t.phep)}</td><td>${z(t.le)}</td><td>${z(t.no)}</td><td>${z(t.om)}</td><td>${z(t.o)}</td><td>${z(t.khac)}</td></tr>`;
     }
-    if (!canPush) return;
-    if (Notification.permission === 'granted') { sendToken(); return; }
-    if (Notification.permission === 'denied') return;
-    $('ok').onclick = async () => {
-      $('bar').classList.remove('on');
-      const r = await Notification.requestPermission();
-      if (r === 'granted') { await sendToken(); toast('Đã bật thông báo', 'Bạn sẽ được nhắc khi tổ chưa lưu chấm công.'); }
-    };
-    $('bar').classList.add('on');
   }
-  $('no').onclick = () => { ls.set('vsmt_push_later', new Date().toDateString()); $('bar').classList.remove('on'); };
+  h+=`</tbody></table></div><div class="legend">${prof.codes.map(c=>`<span><b>${esc(c)}</b> ${esc(label(c))}</span>`).join('')}</div>`;}
+  if(prof.canExport)h+=`<div class="exp"><button class="primary" id="expBtn" ${exporting?'disabled':''}>${exporting?'Đang tạo file…':'Xuất file Excel tháng '+Number(month.slice(5))+'/'+month.slice(0,4)}</button>
+    <p>File gồm tất cả các tổ, đúng theo mẫu chuẩn của công ty.</p><div id="expOut"></div></div>`;
+  $('app').innerHTML=h;
+  if(expRes&&expRes.month===month)showExport();
+}
+let exporting=false,expRes=null;
+function loadTab(){tab==='day'?loadDay():tab==='month'?loadMonth():tab==='phep'?loadPhep():loadAcc()}
 
-  // 3) Nói chuyện với app chấm công bên trong
-  addEventListener('message', e => {
-    const d = e.data;
-    if (!d || typeof d !== 'object' || typeof d.t !== 'string' || d.t.indexOf('vsmt-') !== 0) return;
-    if (!/(^|\.)google\.com$|(^|\.)googleusercontent\.com$/.test(new URL(e.origin).hostname)) return;
-    if (d.t === 'vsmt-ready') {          // app đã đăng nhập xong
-      appWin = e.source;
-      appWin.postMessage({ t: 'vsmt-hello' }, '*');
-      $('load').classList.add('gone');
-      offer();
-    }
-    if (d.t === 'vsmt-reload') location.reload();
-  });
+// ----- Qua ngày mới: tự về ngày hôm nay, mọi người mặc định "+" -----
+const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let openedDay=localDay();
+function checkNewDay(){
+  const t=localDay();
+  if(t===openedDay||!prof)return;
+  openedDay=t;
+  if(dirty)return; // còn thay đổi chưa lưu thì giữ nguyên
+  date=t;month=t.slice(0,7);if(!prof.allTeams)mteam=team;
+  if(prof)prof.today=t;
+  loadTab();
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkNewDay()});
+addEventListener('focus',checkNewDay);
+setInterval(checkNewDay,60000);
+
+// ----- Duyệt phép (trưởng bộ phận, quản lý chung) -----
+let ph=null,phBusy='',phQ='';
+async function loadPhep(){
+  if(C.phep){ph=C.phep;renderPhep()}else loading('Đang cập nhật file phép…');
+  syncOn();
+  try{const v=await api('getPhep',tok);C.phep=v;if(tab==='phep'&&!phBusy){ph=v;checkVer(v.ver);renderPhep()}}
+  catch(e){if(tab==='phep')failBox(e,'Chưa duyệt phép được')}
+  finally{syncOff()}
+}
+const fmt=v=>v===null||v===undefined?'–':String(Math.round(v*100)/100).replace('.',',');
+function renderPhep(){
+  if(tab!=='phep')return;
+  const by={};ph.people.forEach(p=>by[p.id]=p);
+  let h=`<div class="info">File phép đã cập nhật đến ngày <b>${esc(ph.ak1)}</b> · số tháng chưa phát sinh phép: <b>${esc(ph.al1)}</b>. Số ngày P và No của tháng này lấy từ dữ liệu chấm công.</div>`;
+  // Gom theo từng người
+  const group=codes=>{const g={};ph.entries.filter(e=>codes.includes(e.code)).forEach(e=>{(g[e.id]=g[e.id]||{id:e.id,name:e.name,team:e.team,days:[]}).days.push(e)});
+    return Object.values(g).map(x=>{x.days.sort((a,b)=>a.date<b.date?-1:1);x.n=x.days.reduce((t,d)=>t+(d.code.includes('/-')?.5:1),0);return x})};
+  const dd=e=>{const[y,m,d]=e.date.split('-');return +d+'/'+ +m+(e.code.includes('/-')?' (½)':'')};
+  const over=group(['P','P/-']).filter(x=>{const p=by[x.id];return !p||p.con===null||p.con===undefined||p.con<0});
+  over.sort((a,b)=>(by[a.id]?.con??0)-(by[b.id]?.con??0));
+  h+=`<h2 class="sec2">Vượt phép tháng này (${over.length} người)</h2>`;
+  if(!over.length)h+=`<p class="hint">Tháng này không có ai vượt phép. Những người nghỉ P đều còn phép nên đã chấm đúng.</p>`;
+  h+=over.map(x=>{const p=by[x.id],con=p?.con,ok=p&&con!==null&&con!==undefined,busy=phBusy==='all|'+x.id;
+    return`<div class="lv"><div class="top"><span class="n"><b>${esc(x.name)}</b><br><small>${esc(x.team)} · nghỉ P ${fmt(x.n)} ngày tháng này</small></span>
+      <span class="bal no">${ok?'Vượt '+fmt(-con)+' ngày':'Chưa ghép'}</span></div>
+      <small>${ok?'Bấm vào từng ngày để chuyển riêng ngày đó, hoặc chuyển tất cả:':'Chưa tìm thấy người này trong file phép.'}</small>
+      <div class="chips2">${x.days.map(e=>{const k=e.date+'|'+e.id;return`<button class="sec" data-lv="${esc(k)}" data-code="${e.code==='P'?'No':'No/-'}" ${phBusy===k?'disabled':''} title="Chuyển ngày này sang ${e.code==='P'?'No':'No/-'}">${esc(dd(e))}</button>`}).join('')}</div>
+      ${ok?`<div class="btns"><button class="primary" data-lvall="${esc(x.id)}" ${busy?'disabled':''}>${busy?'Đang đổi…':'Chuyển tất cả sang No'}</button></div>`:''}</div>`}).join('');
+  const nos=group(['No','No/-']).filter(x=>by[x.id]?.con>0);
+  if(nos.length){
+    h+=`<details class="lvmore"><summary>Nghỉ không lương nhưng vẫn còn phép (${nos.length} người)</summary>`;
+    h+=nos.map(x=>{const p=by[x.id];
+      return`<div class="lv"><div class="top"><span class="n"><b>${esc(x.name)}</b><br><small>${esc(x.team)} · nghỉ No ${fmt(x.n)} ngày</small></span><span class="bal ok">Còn ${fmt(p.con)} ngày phép</span></div>
+      <small>Bấm vào ngày để chuyển sang P:</small>
+      <div class="chips2">${x.days.map(e=>{const k=e.date+'|'+e.id;return`<button class="sec" data-lv="${esc(k)}" data-code="${e.code==='No'?'P':'P/-'}" ${phBusy===k?'disabled':''}>${esc(dd(e))}</button>`}).join('')}</div></div>`}).join('');
+    h+=`</details>`;
+  }
+  h+=`<h2 class="sec2">Số phép từng người</h2><input class="search" id="phQ" placeholder="Tìm tên…" value="${esc(phQ)}" autocomplete="off">`;
+  const q=phQ.trim().toLowerCase();
+  const list=ph.people.filter(p=>!q||p.name.toLowerCase().includes(q));
+  h+=`<div class="scroll"><table class="stack"><thead><tr><th class="nm">Họ và tên</th><th>Tổ</th><th>Quỹ phép 2026</th><th>Đã nghỉ P</th><th>Tồn phép năm</th><th>Còn lại now</th></tr></thead><tbody>`+
+    list.map(p=>`<tr><td class="nm">${esc(p.name)}</td><td>${esc(p.team)}</td><td>${fmt(p.quy)}</td><td>${fmt(p.daP)}</td><td>${fmt(p.ton)}</td><td class="${p.con<0?'neg':'t'}">${fmt(p.con)}</td></tr>`).join('')+`</tbody></table></div>`;
+  if(ph.unmatched.length)h+=`<p class="hint" style="color:var(--red)">Chưa tìm thấy trong file phép: ${esc(ph.unmatched.join(', '))}. Ghi số dòng của người đó (trong tab Phép) vào cột DongPhep của tab NhanVien.</p>`;
+  h+=`<p class="hint">Còn lại now = Tồn phép năm − số tháng chưa phát sinh phép, đúng công thức của file phép.</p>`;
+  $('app').innerHTML=h;
+}
+async function changeLeaveAll(id){
+  if(phBusy)return;
+  const items=ph.entries.filter(e=>e.id===id&&(e.code==='P'||e.code==='P/-')).map(e=>({date:e.date,id:e.id,code:e.code==='P'?'No':'No/-'}));
+  if(!items.length)return;
+  phBusy='all|'+id;renderPhep();
+  try{ph=await api('setLeaveCodes',tok,items);C.phep=ph;C.month={};C.day={}}
+  catch(e){if(handle(e)){phBusy='';return}phBusy='';renderPhep();const p=document.createElement('p');p.className='err';p.textContent=errMsg(e);$('app').prepend(p);return}
+  phBusy='';renderPhep();
+}
+async function changeLeave(key,code){
+  if(phBusy)return;phBusy=key;renderPhep();
+  const[d,id]=key.split('|');
+  try{ph=await api('setLeaveCode',tok,d,id,code);C.phep=ph;C.month={};C.day={}}
+  catch(e){if(handle(e)){phBusy='';return}phBusy='';renderPhep();const p=document.createElement('p');p.className='err';p.textContent=errMsg(e);$('app').prepend(p);return}
+  phBusy='';renderPhep();
+}
+function otTable(days,n){
+  const r2=x=>Math.round(x*100)/100;
+  let h=`<div class="scroll"><table><thead><tr><th class="nm">Họ và tên</th>${days.map(x=>`<th class="${x.w===0?'we':''}">${x.d}<br><small>${DOW[x.w]}</small></th>`).join('')}<th>Tổng giờ</th><th>Quy ra ngày</th><th>Nhân hệ số</th></tr></thead><tbody>`;
+  let any=false;
+  for(const g of mon.groups){
+    const rows=g.people.map(p=>{
+      let tot=0;
+      const cells=days.map(x=>{const v=mon.ot[x.k]?.[p.id]||0;tot+=v;return`<td class="${v?'o':''}${x.w===0?' we':''}">${v||''}</td>`}).join('');
+      if(!tot)return'';
+      const q=r2(tot/g.ca);
+      return`<tr><td class="nm">${esc(p.name)}</td>${cells}<td class="t">${r2(tot)}</td><td>${q}</td><td>${p.hs?r2(q*mon.hs):q}</td></tr>`;
+    }).join('');
+    if(rows){any=true;h+=`<tr><td class="g nm">${esc(g.name)}</td><td class="g" colspan="${n+3}">1 ca = ${g.ca} giờ</td></tr>`+rows}
+  }
+  h+=`</tbody></table></div>`;
+  if(!any)h=`<div class="msg"><b>Chưa có tăng ca</b>Tháng này chưa ai được chấm tăng ca.</div>`;
+  else h+=`<p class="hint">Quy ra ngày = tổng giờ chia số giờ 1 ca của tổ (cơ giới, dịch vụ: 10 giờ; cây xanh: 8 giờ). Nhân hệ số = quy ra ngày × ${mon.hs}.</p>`;
+  return h;
+}
+function tally(codes){
+  const t={cong:0,phep:0,le:0,no:0,om:0,o:0,khac:0};
+  for(const c of codes){
+    if(c==='+')t.cong++;else if(c==='P'||c==='Nb')t.phep++;
+    else if(c==='P/-'||c==='Nb/-'){t.cong+=.5;t.phep+=.5}
+    else if(c==='No/-'){t.cong+=.5;t.no+=.5}
+    else if(c==='No')t.no++;else if(c==='L')t.le++;else if(c==='Ô')t.om++;else if(c==='O')t.o++;else if(c)t.khac++;
+  }
+  return t;
+}
+
+// ----- Tài khoản (chỉ trưởng bộ phận) -----
+let accs=null,accTeams=[],edit=null,accMsg='',accBusy=false;
+const ROLE_L={admin:'Trưởng bộ phận',quanly:'Quản lý chung',totruong:'Tổ trưởng'};
+async function loadAcc(){
+  if(C.acc&&!edit){accs=C.acc.accounts;accTeams=C.acc.teams;renderAcc()}else if(!C.acc)loading('Đang tải tài khoản…');
+  syncOn();
+  try{const r=await api('listAccounts',tok);C.acc=r;if(tab==='acc'&&!edit&&!accBusy){accs=r.accounts;accTeams=r.teams;accMsg='';renderAcc()}}
+  catch(e){if(tab==='acc')failBox(e)}
+  finally{syncOff()}
+}
+const teamName=id=>accTeams.find(t=>t.id===id)?.name||'';
+function renderAcc(){
+  if(tab!=='acc')return;
+  let h='';
+  if(edit){
+    const e=edit;
+    h+=`<form class="form" id="accForm"><h3>${e.oldU?'Sửa tài khoản':'Thêm tài khoản'}</h3>
+    <label>Họ và tên<input id="fName" required></label>
+    <label>Tên đăng nhập (không dấu, không khoảng trắng)<input id="fU" autocapitalize="none" required></label>
+    <label>Mật khẩu<div class="pw"><input id="fP" autocomplete="off" required><button type="button" class="sec" id="genPw">Tạo mới</button></div></label>
+    <label>Chức danh hiện trên app (để trống = theo vai trò)<input id="fCv" placeholder="Ví dụ: Phó Giám Đốc" autocomplete="off"></label>
+    <label>Vai trò (quyết định quyền sử dụng)<select id="fRole">${Object.entries(ROLE_L).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
+    <label id="teamWrap">Tổ phụ trách<select id="fTeam">${accTeams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>
+    <label class="chk"><input type="checkbox" id="fExp"> Được xuất file Excel</label>
+    <label class="chk"><input type="checkbox" id="fDp"> Được duyệt phép</label>
+    <div class="err" id="fErr">${esc(accMsg)}</div>
+    <div class="btns"><button class="primary" id="fSave" ${accBusy?'disabled':''}>${accBusy?'Đang lưu…':'Lưu'}</button><button type="button" class="sec" id="fCancel">Huỷ</button>${e.oldU?`<button type="button" class="del" id="fDel">Xoá tài khoản</button>`:''}</div></form>`;
+  }else{
+    h+=`<div class="btns" style="margin-bottom:14px"><button class="primary" id="accAdd">+ Thêm tài khoản</button></div>`;
+    if(accMsg)h+=`<p class="hint" style="color:var(--green)">${esc(accMsg)}</p>`;
+  }
+  h+=accs.map(a=>`<button class="acc" data-acc="${esc(a.u)}"><span class="n"><b>${esc(a.name)}</b><small>${esc(a.u)} · ${esc(a.cv||ROLE_L[a.role]||a.role)}${a.role==='totruong'?' · '+esc(teamName(a.team)):''}</small></span>${a.exp||a.role==='admin'?'<span class="tag x">Xuất file</span>':''}${a.dp||a.role==='admin'?'<span class="tag x">Duyệt phép</span>':''}<span class="tag">Sửa</span></button>`).join('');
+  h+=`<p class="hint">Đổi mật khẩu hoặc xoá tài khoản thì người đó bị đăng xuất ngay. Mọi thay đổi cũng được ghi vào tab TaiKhoan trong Google Sheet.</p>`;
+  $('app').innerHTML=h;
+  if(edit){
+    $('fName').value=edit.name||'';$('fU').value=edit.u||'';$('fP').value=edit.p||'';
+    $('fRole').value=edit.role||'totruong';$('fTeam').value=edit.team&&edit.team!=='all'?edit.team:(accTeams[0]?.id||'');
+    $('fExp').checked=!!edit.exp;$('fDp').checked=!!edit.dp;$('fCv').value=edit.cv||'';syncRole();
+    if(!edit.oldU)$('fName').focus();
+  }
+}
+function syncRole(){const r=$('fRole').value;$('teamWrap').hidden=r!=='totruong';for(const id of['fExp','fDp']){const x=$(id);x.disabled=r==='admin';if(r==='admin')x.checked=true}}
+const genPw=()=>String(Math.floor(100000+Math.random()*900000));
+async function saveAcc(){
+  if(accBusy)return;
+  const d={name:$('fName').value,u:$('fU').value,p:$('fP').value,role:$('fRole').value,team:$('fTeam').value,exp:$('fExp').checked,dp:$('fDp').checked,cv:$('fCv').value};
+  accBusy=true;edit={...edit,...d};accMsg='';renderAcc();
+  try{const r=await api('saveAccount',tok,d,edit.oldU||'');C.acc=r;accs=r.accounts;accTeams=r.teams;accMsg='Đã lưu tài khoản '+d.u.trim().toLowerCase()+'.';edit=null}
+  catch(e){if(handle(e)){accBusy=false;return}accMsg=errMsg(e)}
+  accBusy=false;renderAcc();
+}
+let delArm=false;
+async function delAcc(){
+  if(!delArm){delArm=true;$('fDel').textContent='Bấm lần nữa để xoá';return}
+  delArm=false;accBusy=true;
+  try{const r=await api('deleteAccount',tok,edit.oldU);C.acc=r;accs=r.accounts;accMsg='Đã xoá tài khoản '+edit.oldU+'.';edit=null}
+  catch(e){if(handle(e)){accBusy=false;return}accMsg=errMsg(e)}
+  accBusy=false;renderAcc();
+}
+async function doExport(){
+  if(exporting)return;exporting=true;expRes=null;renderMonth();
+  try{const r=await api('exportMonth',tok,month);expRes={...r,month}}
+  catch(e){if(handle(e)){exporting=false;return}expRes={err:errMsg(e),month}}
+  exporting=false;renderMonth();
+}
+function showExport(){
+  const box=$('expOut');if(!box)return;box.textContent='';
+  if(expRes.err){const p=document.createElement('p');p.style.color='var(--red)';p.textContent='Chưa xuất được: '+expRes.err;box.appendChild(p);return}
+  if(expRes.b64){const a=document.createElement('a');a.className='dl';a.download=expRes.name;a.href='data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,'+expRes.b64;a.textContent='⬇ Tải file '+expRes.name;box.appendChild(a)}
+  if(/^https:\/\//.test(expRes.url||'')){const a=document.createElement('a');a.className='dr';a.href=expRes.url;a.target='_blank';a.rel='noopener';a.textContent='Mở trên Google Drive';box.appendChild(a)}
+}
+
+document.addEventListener('submit',e=>{if(e.target.id==='lf'){e.preventDefault();doLogin()}if(e.target.id==='accForm'){e.preventDefault();saveAcc()}});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tab){if(dirty&&tab==='day'){note='Bấm Lưu trước khi chuyển trang.';renderDay();return}tab=b.dataset.tab;tabs();loadTab();return}
+  if(b.id==='accAdd'){edit={oldU:'',p:genPw(),role:'totruong'};accMsg='';delArm=false;renderAcc();return}
+  if(b.dataset.acc){const a=accs.find(x=>x.u===b.dataset.acc);if(a){edit={...a,oldU:a.u};accMsg='';delArm=false;renderAcc();scrollTo(0,0)}return}
+  if(b.id==='fCancel'){edit=null;accMsg='';renderAcc();return}
+  if(b.id==='genPw'){$('fP').value=genPw();return}
+  if(b.id==='fDel'){delAcc();return}
+  if(b.dataset.p){openSheet(b.dataset.p);return}
+  if(b.id==='toToday'){if(dirty){note='Bấm Lưu trước khi đổi ngày.';renderDay();return}date=localDay();loadDay();return}
+  if(b.dataset.lvall){changeLeaveAll(b.dataset.lvall);return}
+  if(b.dataset.lv){changeLeave(b.dataset.lv,b.dataset.code);return}
+  if(b.dataset.mode){mode=b.dataset.mode;renderDay();return}
+  if(b.dataset.mm){mmode=b.dataset.mm;renderMonth();return}
+  if(pick&&(b.dataset.h!==undefined||b.dataset.hok)){
+    let v=b.dataset.hok?Number(String($('hIn').value).replace(',','.')):Number(b.dataset.h);
+    if(!(v>=0&&v<=24)){$('shP').textContent='Số giờ phải từ 0 đến 24.';return}
+    v=Math.round(v*100)/100;
+    if(v)otm[pick]=v;else delete otm[pick];
+    dirty=true;note='';closeSheet();renderDay();return}
+  if(b.dataset.c&&pick){const c=b.dataset.c;if(c==='+')delete marks[pick];else marks[pick]=c;dirty=true;note='';closeSheet();renderDay();return}
+  if(b.id==='shX'){closeSheet();return}
+  if(b.id==='saveBtn'){save();return}
+  if(b.id==='expBtn'){doExport();return}
+  if(b.id==='ref'){if(tab==='day'&&dirty){note='Bấm Lưu trước khi làm mới.';renderDay();return}loadTab();return}
+  if(b.id==='out'){if(dirty&&!window.confirm('Có thay đổi chưa lưu. Vẫn đăng xuất?'))return;api('logout',tok).catch(()=>{});if(pushTok)api('unregisterPush',pushTok).catch(()=>{});store.del('vsmt_fcm');store.del('vsmt_tok');store.del('vsmt_prof');store.del('vsmt_day');C.day={};C.month={};C.phep=null;C.acc=null;prof=null;prefetched=false;tok=null;dirty=false;showLogin()}
+});
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+$('sheet').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hIn'){e.preventDefault();document.querySelector('[data-hok]')?.click()}});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='mteamSel'){mteam=t.value;loadMonth();return}
+  if(t.id==='fRole'){syncRole();return}
+  if(t.id==='teamSel'){if(dirty){t.value=team;note='Bấm Lưu trước khi đổi tổ.';renderDay();return}team=t.value;tab==='day'?loadDay():loadMonth()}
+  if(t.id==='dateIn'&&t.value){if(dirty){t.value=date;note='Bấm Lưu trước khi đổi ngày.';renderDay();return}date=t.value;loadDay()}
+  if(t.id==='monIn'&&t.value){month=t.value;loadMonth()}
+});
+addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
+document.addEventListener('input',e=>{if(e.target.id==='phQ'){phQ=e.target.value;const pos=e.target.selectionStart;renderPhep();const n=$('phQ');n.focus();n.setSelectionRange(pos,pos)}});
+
+(async()=>{
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(APP_URL)){$('app').innerHTML='<div class="msg"><b>Chưa có link máy chủ</b>Hãy dán link /exec vào file cauhinh.js.</div>';return}
+  if(!tok)return showLogin();
+  let cp=null;try{cp=JSON.parse(store.get('vsmt_prof')||'null')}catch(e){}
+  const td=localDay();
+  if(cp&&cp.teams){ // hiện ngay giao diện từ lần mở trước
+    cp.today=td;setProf(cp,true);
+    try{const sd=JSON.parse(store.get('vsmt_day')||'null');if(sd&&sd.k===team+'|'+td){C.day[sd.k]=sd.v;showDay(sd.v)}else loading('Đang tải danh sách…')}catch(e){}
+  }else loading('Đang mở ứng dụng…');
+  syncOn();
+  try{const r=await api('boot',tok,team,td);const t0=team,d0=date;setProf(r,true);if(r.day){putDay(r.dayTeam,r.dayDate,r.day);if(tab==='day'&&!dirty&&team===r.dayTeam&&date===r.dayDate)showDay(r.day)}prefetch()}
+  catch(e){if(!handle(e)&&!cp)showLogin(errMsg(e))}
+  finally{syncOff()}
+})();
 }
 </script>
 </body>
