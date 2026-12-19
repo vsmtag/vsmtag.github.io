@@ -90,6 +90,9 @@ td.o{color:var(--blue);font-weight:700}
 h2.sec2{font-size:18px;margin:18px 0 8px}
 input.search{width:100%;margin-bottom:10px}
 td.neg{color:#fff;background:var(--red);font-weight:800}
+.row.trip{background:light-dark(#eef4ff,#14203a)}.trip .code{background:#2563eb;color:#fff}
+.codes button.trip b{background:#2563eb}
+td.tr{color:#fff;background:#2563eb;font-weight:800}
 .row.half{background:light-dark(#fff8e1,#2a2410)}.half .code{background:var(--amber);color:#111}
 td.h{background:var(--amber);color:#111;font-weight:800}
 .acc{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:12px 14px;margin-bottom:10px;min-height:64px}
@@ -203,7 +206,7 @@ const api=(fn,...args)=>fetch(APP_URL,{method:'POST',headers:{'Content-Type':'te
   .then(j=>{if(!j||!j.ok)throw new Error((j&&j.err)||'Lỗi không rõ');return j.data});
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-const VER='2026-12-19.3'; // phải trùng APP_VERSION trong Code.gs
+const VER='2026-12-19.4'; // phải trùng APP_VERSION trong Code.gs
 let tok=store.get('vsmt_tok'),prof=null,tab='day',team=null,date=null,month=null,mode='cong',mmode='cong',mteam=null,otm={};
 function checkVer(v){
   if(!v||v===VER)return;
@@ -312,6 +315,7 @@ function setProf(p,quiet){
   else if(!quiet)loadDay();
 }
 function tabs(){const t=[['day','Chấm công'],['month','Bảng tháng']];if(prof.canApprove)t.push(['phep','Duyệt phép']);if(prof.canManage)t.push(['acc','Tài khoản']);$('tabs').innerHTML=t.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}">${l}</button>`).join('')}
+function teamObjName(){return (prof.teams.find(t=>t.id===team)||{}).name||'Tổ này'}
 function teamSel(forMonth){
   const ts=prof.teams;
   if(forMonth&&prof.allTeams)return`<label>Tổ<select id="mteamSel"><option value="all" ${mteam==='all'?'selected':''}>Tất cả các tổ</option>${ts.map(t=>`<option value="${esc(t.id)}" ${t.id===mteam?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>`;
@@ -347,16 +351,22 @@ const label=c=>prof.codeNames[c]||c;
 function renderDay(){
   if(tab!=='day')return;
   const all=day.groups.flatMap(g=>g.people);
-  const off=all.filter(p=>marks[p.id]&&marks[p.id]!=='+').length;
+  const WORK=['+','SG','CT'];
+  const off=all.filter(p=>marks[p.id]&&!WORK.includes(marks[p.id])).length;
+  const trip=all.filter(p=>marks[p.id]==='SG'||marks[p.id]==='CT').length;
   const ed=day.editable;
   let h=`<div class="bar">${teamSel()}<label>Ngày (${DOW[parse(date).getDay()]})<input type="date" id="dateIn" value="${date}"></label></div>`;
   if(date>day.today)h+=`<div class="ro">Ngày ${esc(vnDate(date))} chưa tới: mặc định mọi người đi làm (+). Chỉ chấm trước cho người đã xin nghỉ có kế hoạch. <button class="sec" id="toToday" style="min-height:40px;margin-left:6px">Về hôm nay</button></div>`;
   else if(date!==localDay())h+=`<div class="ro">Bạn đang xem ngày ${esc(vnDate(date))}, không phải hôm nay. <button class="sec" id="toToday" style="min-height:40px;margin-left:6px">Về hôm nay</button></div>`;
+  if(day.sunOff){
+    h+=`<div class="msg"><b>Chủ nhật tổ nghỉ</b>${esc(teamObjName())} không làm Chủ nhật nên không cần chấm công ngày này. Bảng tháng sẽ để trống ngày Chủ nhật.</div>`;
+    $('app').innerHTML=h;return;
+  }
   if(!ed)h+=`<div class="ro">Ngày này đã khoá, chỉ xem. Tổ trưởng chấm được các ngày trong tháng hiện tại và tối đa 31 ngày tới.</div>`;
   h+=`<div class="seg"><button data-mode="cong" aria-pressed="${mode==='cong'}">Ngày công</button><button data-mode="tc" aria-pressed="${mode==='tc'}">Tăng ca (giờ)</button></div>`;
   if(mode==='cong'){
-    h+=`<div class="sum"><div><b>${all.length-off}</b><span>Đi làm / ${all.length}</span></div><div class="off"><b>${off}</b><span>Nghỉ</span></div></div>`;
-    h+=`<p class="hint">Chỉ bấm vào người <b>nghỉ</b> để chọn ký hiệu. Ai không chấm được tính là đi làm (+).</p>`;
+    h+=`<div class="sum"><div><b>${all.length-off}</b><span>Đi làm / ${all.length}${trip?` (công tác ${trip})`:''}</span></div><div class="off"><b>${off}</b><span>Nghỉ</span></div></div>`;
+    h+=`<p class="hint">Chỉ bấm vào người <b>nghỉ</b> hoặc <b>đi công tác</b> (SG, CT) để chọn ký hiệu. Ai không chấm được tính là đi làm (+).</p>`;
   }else{
     const ps=all.filter(p=>otm[p.id]>0),tot=ps.reduce((a,p)=>a+otm[p.id],0);
     h+=`<div class="sum"><div><b>${ps.length}</b><span>Người có tăng ca</span></div><div><b>${+tot.toFixed(2)}</b><span>Tổng giờ</span></div></div>`;
@@ -368,7 +378,7 @@ function renderDay(){
       if(mode==='tc'){const v=otm[p.id]||0;
         return`<button class="row${v?' tc':''}" data-p="${esc(p.id)}" ${ed?'':'disabled'}><span class="n">${esc(p.name)}</span><span class="code">${v?esc(String(v))+' giờ':'–'}</span></button>`}
       const c=marks[p.id]||'+',o=c!=='+';
-      return`<button class="row${o?(c.includes('/-')?' half':' off'):''}" data-p="${esc(p.id)}" ${ed?'':'disabled'}><span class="n">${esc(p.name)}</span>${o?`<small>${esc(label(c))}</small>`:''}<span class="code">${esc(c)}</span></button>`}).join('');
+      return`<button class="row${o?(c==='SG'||c==='CT'?' trip':c.includes('/-')?' half':' off'):''}" data-p="${esc(p.id)}" ${ed?'':'disabled'}><span class="n">${esc(p.name)}</span>${o?`<small>${esc(label(c))}</small>`:''}<span class="code">${esc(c)}</span></button>`}).join('');
   }
   if(ed){
     const st=note||(busy?'Đang lưu…':dirty?'Có thay đổi chưa lưu':day.saved?'Đã lưu ✓':'Chưa lưu ngày này (mặc định tất cả đi làm)');
@@ -398,7 +408,7 @@ function openSheet(pid){
   $('codes').className='codes';
   $('shP').textContent='Chọn ký hiệu cho ngày '+vnDate(date);
   const cur=marks[pid]||'+';
-  $('codes').innerHTML=prof.codes.map(c=>`<button data-c="${esc(c)}" class="${c==='+'?'ok':''}" aria-pressed="${c===cur}"><b>${esc(c)}</b><span>${esc(label(c))}</span></button>`).join('');
+  $('codes').innerHTML=prof.codes.map(c=>`<button data-c="${esc(c)}" class="${c==='+'?'ok':c==='SG'||c==='CT'?'trip':''}" aria-pressed="${c===cur}"><b>${esc(c)}</b><span>${esc(label(c))}</span></button>`).join('');
   $('sheet').classList.add('on');
 }
 function closeSheet(){$('sheet').classList.remove('on');pick=null}
@@ -425,9 +435,10 @@ function renderMonth(){
     for(const p of g.people){
       const codes=[];
       const cells=days.map(x=>{
+        if(g.sun&&x.w===0)return`<td class="we"></td>`;
         if(x.k>td){const f=mon.days[x.k]?.[p.id];return`<td class="${f?'a':''}${x.w===0?' we':''}" ${f?'style="opacity:.55"':''}>${f?esc(f):''}</td>`}
         const v=mon.days[x.k]?.[p.id]||'+';codes.push(v);
-        return`<td class="${v==='+'?'p':v.includes('/-')?'h':'a'}">${esc(v)}</td>`;
+        return`<td class="${v==='+'?'p':v==='SG'||v==='CT'?'tr':v.includes('/-')?'h':'a'}">${esc(v)}</td>`;
       }).join('');
       const t=tally(codes),z=v=>v||'';
       h+=`<tr><td class="nm">${esc(p.name)}</td>${cells}<td class="t">${t.cong}</td><td>${z(t.phep)}</td><td>${z(t.le)}</td><td>${z(t.no)}</td><td>${z(t.om)}</td><td>${z(t.o)}</td><td>${z(t.khac)}</td></tr>`;
@@ -542,7 +553,7 @@ function otTable(days,n){
 function tally(codes){
   const t={cong:0,phep:0,le:0,no:0,om:0,o:0,khac:0};
   for(const c of codes){
-    if(c==='+')t.cong++;else if(c==='P'||c==='Nb')t.phep++;
+    if(c==='+'||c==='SG'||c==='CT')t.cong++;else if(c==='P'||c==='Nb')t.phep++;
     else if(c==='P/-'||c==='Nb/-'){t.cong+=.5;t.phep+=.5}
     else if(c==='No/-'){t.cong+=.5;t.no+=.5}
     else if(c==='No')t.no++;else if(c==='L')t.le++;else if(c==='Ô')t.om++;else if(c==='O')t.o++;else if(c)t.khac++;
