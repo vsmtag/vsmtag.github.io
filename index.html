@@ -273,17 +273,35 @@ const api=(fn,...args)=>fetch(APP_URL,{method:'POST',headers:{'Content-Type':'te
   .then(j=>{if(!j||!j.ok)throw new Error((j&&j.err)||'Lỗi không rõ');return j.data});
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-const VER='2026-12-20.2'; // phải trùng APP_VERSION trong Code.gs
+const VER='2026-12-20.3'; // phải trùng APP_VERSION trong Code.gs
 let navStack=[],abcCol=1,abcDirty=false,abcFillArm=false,abcTeam=null,abcMonth=null,abc=null,abcId=null,abcS={},abcBusy=false,abcNote='',abcExp=null,area=null,tok=store.get('vsmt_tok'),prof=null,tab='day',team=null,date=null,month=null,mode='cong',mmode='cong',mteam=null,otm={};
+// So sánh phiên bản dạng 2026-12-20.2: chỉ báo khi máy chủ MỚI HƠN app đang chạy
+const verN=v=>String(v||'').split(/[-.]/).map(Number);
+const verNewer=(a,b)=>{const x=verN(a),y=verN(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
 function checkVer(v){
-  if(!v||v===VER)return;
+  if(!v||v===VER||!verNewer(v,VER))return;
+  try{if(sessionStorage.getItem('vsmt_updskip')===v)return}catch(e){}
   const u=$('upd');if(!u.hidden)return;
   u.textContent='Có phiên bản mới của ứng dụng.';
   const a=document.createElement('a');a.textContent='Bấm để cập nhật';
   a.href='#';
-  a.addEventListener('click',e=>{if(inWrap){e.preventDefault();toTop({t:'vsmt-reload'});return}if(a.getAttribute('href')==='#'){e.preventDefault();location.reload()}});
+  a.addEventListener('click',e=>{e.preventDefault();hardUpdate(v)});
   u.appendChild(a);u.hidden=false;
 }
+async function hardUpdate(v){
+  const u=$('upd');u.textContent='Đang tải phiên bản mới…';
+  const ts=Date.now(),base=location.pathname;
+  try{
+    const r=await fetch(base+'?v='+ts,{cache:'reload'});const html=await r.text();
+    await fetch('cauhinh.js?v='+ts,{cache:'reload'}).catch(()=>{});
+    const m=html.match(/const VER='([^']+)'/);
+    if(m&&!verNewer(v,m[1])){location.replace(base+'?v='+ts);return}
+    u.textContent='Bản mới chưa có trên trang GitHub (có thể đang đưa lên, mất 1–2 phút). Thử lại sau nhé.';
+  }catch(e){u.textContent='Không tải được bản mới, kiểm tra mạng rồi thử lại.'}
+  try{sessionStorage.setItem('vsmt_updskip',v)}catch(e){}
+  setTimeout(()=>{u.hidden=true;u.textContent=''},6000);
+}
+if(/[?&]v=\d+/.test(location.search))history.replaceState(null,'',location.pathname);
 let day=null,marks={},dirty=false,busy=false,pick=null,mon=null,note='';
 
 // ----- Thông báo đẩy (Firebase) -----
@@ -388,19 +406,22 @@ function setProf(p,quiet){
   else if(!quiet)loadTab();
 }
 // ----- Màn hình chọn mục sau khi đăng nhập -----
-const ats=()=>prof?prof.teams.filter(t=>area==='vp'?t.vp:!t.vp):[];
-const allKey=()=>area==='vp'?'vp':'all';
+const tArea=t=>t.area||(t.vp?'vp':'tb');
+const ats=()=>prof?prof.teams.filter(t=>tArea(t)===(area==='vp'||area==='ct'?area:'tb')):[];
+const allKey=()=>area==='vp'?'vp':area==='ct'?'ct':'all';
 const ICON={
   tb:'<svg viewBox="0 0 40 40"><rect class="d" x="9" y="7" width="22" height="27" rx="4"/><path class="d" d="M15 7v-1a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1"/><path class="l" d="M14.5 21l4 4 7-8"/></svg>',
+  ct:'<svg viewBox="0 0 40 40"><path class="d" d="M4 27V12a2 2 0 0 1 2-2h17v17M23 16h7l5 6v5h-3"/><circle class="d" cx="11" cy="29" r="3"/><circle class="d" cx="29" cy="29" r="3"/><path class="d" d="M14 27h12"/><path class="l" d="M9 16h9M9 21h6"/></svg>',
   vp:'<svg viewBox="0 0 40 40"><path class="d" d="M8 34V9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v25"/><path class="d" d="M26 16h6a2 2 0 0 1 2 2v16M5 34h30"/><path class="l" d="M13 13h2M19 13h2M13 19h2M19 19h2M13 25h2M19 25h2M30 22v1M30 28v1"/></svg>',
   abc:'<svg viewBox="0 0 40 40"><circle class="d" cx="20" cy="15" r="9"/><path class="d" d="M14 22.5 11 35l9-4 9 4-3-12.5"/><path class="l" d="m20 10.5 1.4 2.9 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z"/></svg>',
   acc:'<svg viewBox="0 0 40 40"><circle class="d" cx="17" cy="13" r="6"/><path class="d" d="M5 33c0-6.6 5.4-11 12-11 2.2 0 4.2.5 6 1.4"/><circle class="l" cx="29" cy="28" r="3.5"/><path class="l" d="M29 21.5v2.5M29 32v2.5M22.5 28H25M33 28h2.5M24.4 23.4l1.8 1.8M31.8 30.8l1.8 1.8M24.4 32.6l1.8-1.8M31.8 25.2l1.8-1.8"/></svg>'};
 function renderMenu(){
   area=null;tabs();
-  const tb=prof.teams.filter(t=>!t.vp),vp=prof.teams.filter(t=>t.vp);
+  const tb=prof.teams.filter(t=>tArea(t)==='tb'),ct=prof.teams.filter(t=>tArea(t)==='ct'),vp=prof.teams.filter(t=>t.vp);
   const ico=(k,l)=>`<button class="ico" data-area="${k}" aria-label="${esc(l)}"><span class="c">${ICON[k]}</span><span class="t">${esc(l)}</span></button>`;
   let h=`<div class="menu"><div class="mbox"><h2>Chấm công</h2><div class="grid">`;
   if(tb.length)h+=ico('tb','Tịnh Biên');
+  if(ct.length)h+=ico('ct','Châu Thành');
   if(vp.length)h+=ico('vp','Văn phòng');
   h+=`</div></div>`;
   if((prof.abcTeams||[]).length)h+=`<div class="mbox"><h2>Đánh giá</h2><div class="grid">${ico('abc','Chấm ABC')}</div></div>`;
@@ -700,7 +721,7 @@ function renderAcc(){
     <label>Mật khẩu<div class="pw"><input id="fP" autocomplete="off" required><button type="button" class="sec" id="genPw">Tạo mới</button></div></label>
     <label>Chức danh hiện trên app (để trống = theo vai trò)<input id="fCv" placeholder="Ví dụ: Phó Giám Đốc" autocomplete="off"></label>
     <label>Vai trò (quyết định quyền sử dụng)<select id="fRole">${Object.entries(ROLE_L).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
-    <div id="vpWrap" class="vpchk"><small style="color:var(--mute)">Văn phòng được xem và chấm công (ngoài 3 tổ)</small>${accTeams.filter(t=>t.vp).map(t=>`<label class="chk"><input type="checkbox" data-vpc="${esc(t.id)}"> ${esc(t.name)}</label>`).join('')}</div>
+    <div id="vpWrap" class="vpchk"><small style="color:var(--mute)">Được xem và chấm công thêm</small>${accTeams.filter(t=>(t.area||(t.vp?'vp':'tb'))!=='tb').map(t=>`<label class="chk"><input type="checkbox" data-vpc="${esc(t.id)}"> ${esc(t.name)}</label>`).join('')}</div>
     <label id="teamWrap">Tổ phụ trách<select id="fTeam">${accTeams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>
     <div id="abcWrap" class="vpchk"><small style="color:var(--mute)">Được chấm ABC tổ</small>${accTeams.filter(t=>!t.vp).map(t=>`<label class="chk"><input type="checkbox" data-abct="${esc(t.id)}"> ${esc(t.name)}</label>`).join('')}</div>
     <label class="chk"><input type="checkbox" id="fExp"> Được xuất file Excel</label>
@@ -723,7 +744,7 @@ function renderAcc(){
     if(!edit.oldU)$('fName').focus();
   }
 }
-function syncRole(){const r=$('fRole').value;$('teamWrap').hidden=r!=='totruong';$('abcWrap').hidden=r==='admin';$('vpWrap').hidden=r!=='quanly'||!accTeams.some(t=>t.vp);for(const id of['fExp','fDp']){const x=$(id);x.disabled=r==='admin';if(r==='admin')x.checked=true}}
+function syncRole(){const r=$('fRole').value;$('teamWrap').hidden=r!=='totruong';$('abcWrap').hidden=r==='admin';$('vpWrap').hidden=r==='admin'||!accTeams.some(t=>(t.area||(t.vp?'vp':'tb'))!=='tb');for(const id of['fExp','fDp']){const x=$(id);x.disabled=r==='admin';if(r==='admin')x.checked=true}}
 const genPw=()=>String(Math.floor(100000+Math.random()*900000));
 async function saveAcc(){
   if(accBusy)return;
@@ -796,7 +817,8 @@ function renderAbc(){
   });
   h+=`</tbody></table></div>`;
   h+=`<div class="abact">`;
-  h+=`<button class="primary wide" id="abcExpBtn" ${abcBusy?'disabled':''}>${abcBusy&&abcExp===null&&!abcId?'Đang xử lý…':'Xuất file ABC tháng '+Number(abcMonth.slice(5))+'/'+abcMonth.slice(0,4)}</button><div id="abcExpOut"></div></div>`;
+  if(abc.mergeInto)h+=`<p class="hint" style="text-align:center">${esc(abc.teamName)} không xuất file riêng. Danh sách tổ này nằm chung trong file ABC của <b>${esc(abc.mergeInto)}</b>.</p></div>`;
+  else h+=`<button class="primary wide" id="abcExpBtn" ${abcBusy?'disabled':''}>${abcBusy&&abcExp===null&&!abcId?'Đang xử lý…':'Xuất file ABC tháng '+Number(abcMonth.slice(5))+'/'+abcMonth.slice(0,4)}</button>${(abc.joins||[]).length?`<p class="hint" style="text-align:center">File gồm cả ${esc(abc.joins.join(', '))}.</p>`:''}<div id="abcExpOut"></div></div>`;
   if(abcId)h+=abcSheetHtml();
   $('app').innerHTML=h;
   document.body.classList.toggle('noscroll',!!abcId);
@@ -853,7 +875,7 @@ async function fillAllAbc(){
 }
 async function exportAbcNow(){
   abcBusy=true;abcExp=null;renderAbc();
-  try{const r=await api('exportAbc',tok,abcMonth);abcExp={...r}}
+  try{const r=await api('exportAbc',tok,abcMonth,abcTeam);abcExp={...r}}
   catch(e){if(handle(e)){abcBusy=false;return}abcExp={err:errMsg(e)}}
   abcBusy=false;renderAbc();
 }
