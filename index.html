@@ -341,7 +341,7 @@ const api=(fn,...args)=>fetch(APP_URL,{method:'POST',headers:{'Content-Type':'te
   .then(j=>{if(!j||!j.ok)throw new Error((j&&j.err)||'Lỗi không rõ');return j.data});
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-const VER='2026-12-22.3'; // phải trùng APP_VERSION trong Code.gs
+const VER='2026-12-22.4'; // phải trùng APP_VERSION trong Code.gs
 let abcArea='tb',navStack=[],abcCol=1,abcDirty=false,abcFillArm=false,abcTeam=null,abcMonth=null,abc=null,abcId=null,abcS={},abcBusy=false,abcNote='',abcExp=null,area=null,tok=store.get('vsmt_tok'),prof=null,tab='day',team=null,date=null,month=null,mode='cong',mmode='cong',mteam=null,otm={};
 // So sánh phiên bản dạng 2026-12-20.2: chỉ báo khi máy chủ MỚI HƠN app đang chạy
 const verN=v=>String(v||'').split(/[-.]/).map(Number);
