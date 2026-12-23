@@ -20,4 +20,4 @@ self.VSMT = {
 
   // 3) Khoá Web Push (Firebase → Cài đặt dự án → Cloud Messaging → Web Push certificates)
   vapidKey: 'BBrD4exB2xH6LueXp752C2iWolllfKTtKcOjWbUAj7sSUoCvfDAUbClmIx6lhtkYjuPf_-qr-C9Oe5QLWCoH_yA'
-};
+} if(self.document){const l=document.createElement('link');l.rel='stylesheet';l.href='maytinh.css';l.media='(min-width:1024px) and (any-pointer:fine)';document.head.appendChild(l)} // GIAO DIỆN MÁY TÍNH, KHÔNG XOÁ ;
