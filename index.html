@@ -292,6 +292,9 @@ td[data-h]{cursor:pointer}
 .mh{margin:6px 0 2px;font-size:18px}
 .hl{display:grid;gap:8px;margin-top:8px}.hr{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--card)}
 .hr b{font-size:16px}.hr span{font-size:13px;color:var(--mute)}.hr.warn{background:rgb(255 180 0/.16)}
+.chips2 .sec.will{background:rgb(220 38 38/.12);border-color:#dc2626;color:#b91c1c;font-weight:700}
+.chips2 .sec.willp{background:var(--okbg);border-color:#12935a;color:#0b6b45;font-weight:700}
+.lv small.warn{display:block;color:#b26b00;font-weight:600;margin-top:6px}
 .linkbtn{background:none;border:0;color:rgb(255 255 255/.92);font-weight:600;min-height:44px;text-decoration:underline;text-underline-offset:3px}
 .err.ok{color:#c9f7dc}
 .ro{border-radius:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -341,7 +344,7 @@ const api=(fn,...args)=>fetch(APP_URL,{method:'POST',headers:{'Content-Type':'te
   .then(j=>{if(!j||!j.ok)throw new Error((j&&j.err)||'Lỗi không rõ');return j.data});
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-const VER='2026-12-22.4'; // phải trùng APP_VERSION trong Code.gs
+const VER='2026-12-31.1'; // phải trùng APP_VERSION trong Code.gs
 let abcArea='tb',navStack=[],abcCol=1,abcDirty=false,abcFillArm=false,abcTeam=null,abcMonth=null,abc=null,abcId=null,abcS={},abcBusy=false,abcNote='',abcExp=null,area=null,tok=store.get('vsmt_tok'),prof=null,tab='day',team=null,date=null,month=null,mode='cong',mmode='cong',mteam=null,otm={};
 // So sánh phiên bản dạng 2026-12-20.2: chỉ báo khi máy chủ MỚI HƠN app đang chạy
 const verN=v=>String(v||'').split(/[-.]/).map(Number);
@@ -758,6 +761,17 @@ async function loadPhep(){
   finally{syncOff()}
 }
 const fmt=v=>v===null||v===undefined?'–':String(Math.round(v*100)/100).replace('.',',');
+// Tính các ngày cần đổi để khớp đúng số phép còn lại.
+// Vượt phép: giữ P cho những ngày ĐẦU tháng (dùng hết phép còn), chuyển các ngày SAU sang No.
+// Còn phép mà chấm No: chuyển các ngày No ĐẦU tháng sang P cho tới khi hết phép còn.
+// Không chia được 1 ngày P thành nửa P nửa No, nên nếu còn lẻ ½ ngày thì để anh tự xử lý.
+function lvPlan(days,need,toNo){
+  const out=[];let left=need;
+  const order=toNo?[...days].sort((a,b)=>a.date<b.date?1:-1):[...days].sort((a,b)=>a.date<b.date?-1:1);
+  order.forEach(e=>{const half=e.code.includes('/-'),w=half?.5:1;
+    if(left+1e-9>=w){out.push({date:e.date,id:e.id,code:toNo?(half?'No/-':'No'):(half?'P/-':'P')});left-=w}});
+  return{items:out,left:Math.round(left*2)/2};
+}
 function renderPhep(){
   if(tab!=='phep')return;
   const by={};ph.people.forEach(p=>by[p.id]=p);
@@ -771,18 +785,23 @@ function renderPhep(){
   h+=`<h2 class="sec2">Vượt phép tháng này (${over.length} người)</h2>`;
   if(!over.length)h+=`<p class="hint">Tháng này không có ai vượt phép. Những người nghỉ P đều còn phép nên đã chấm đúng.</p>`;
   h+=over.map(x=>{const p=by[x.id],con=p?.con,ok=p&&con!==null&&con!==undefined,busy=phBusy==='all|'+x.id;
-    return`<div class="lv"><div class="top"><span class="n"><b>${esc(x.name)}</b><br><small>${esc(x.team)} · nghỉ P ${fmt(x.n)} ngày tháng này</small></span>
+    const need=ok?Math.min(-con,x.n):0,pl=ok?lvPlan(x.days,need,true):{items:[],left:0},mv=new Set(pl.items.map(i=>i.date));
+    const nMv=pl.items.reduce((t,i)=>t+(i.code.includes('/-')?.5:1),0),keep=x.n-nMv;
+    return`<div class="lv"><div class="top"><span class="n"><b>${esc(x.name)}</b><br><small>${esc(x.team)} · nghỉ P ${fmt(x.n)} ngày tháng này${ok?' · trước tháng này còn '+fmt(x.n+con)+' ngày phép':''}</small></span>
       <span class="bal no">${ok?'Vượt '+fmt(-con)+' ngày':'Chưa ghép'}</span></div>
-      <small>${ok?'Bấm vào từng ngày để chuyển riêng ngày đó, hoặc chuyển tất cả:':'Chưa tìm thấy người này trong file phép.'}</small>
-      <div class="chips2">${x.days.map(e=>{const k=e.date+'|'+e.id;return`<button class="sec" data-lv="${esc(k)}" data-code="${e.code==='P'?'No':'No/-'}" ${phBusy===k?'disabled':''} title="Chuyển ngày này sang ${e.code==='P'?'No':'No/-'}">${esc(dd(e))}</button>`}).join('')}</div>
-      ${ok?`<div class="btns"><button class="primary" data-lvall="${esc(x.id)}" ${busy?'disabled':''}>${busy?'Đang đổi…':'Chuyển tất cả sang No'}</button></div>`:''}</div>`}).join('');
+      <small>${ok?`Giữ <b>${fmt(keep)}</b> ngày P (đầu tháng), chuyển <b>${fmt(nMv)}</b> ngày vượt sang No: các ngày tô đỏ. Bấm vào 1 ngày nếu muốn đổi riêng ngày đó.`:'Chưa tìm thấy người này trong file phép.'}</small>
+      <div class="chips2">${x.days.map(e=>{const k=e.date+'|'+e.id;return`<button class="sec${mv.has(e.date)?' will':''}" data-lv="${esc(k)}" data-code="${e.code==='P'?'No':'No/-'}" ${phBusy===k?'disabled':''} title="Chuyển ngày này sang ${e.code==='P'?'No':'No/-'}">${esc(dd(e))}</button>`}).join('')}</div>
+      ${pl.left>0?`<small class="warn">Còn vượt ${fmt(pl.left)} ngày nhưng chỉ còn ngày P nguyên, app không tự chia nửa ngày: anh chọn tay nếu cần.</small>`:''}
+      ${ok&&pl.items.length?`<div class="btns"><button class="primary" data-lvplan="${esc(x.id)}" data-dir="no" ${busy?'disabled':''}>${busy?'Đang đổi…':'Chuyển '+fmt(nMv)+' ngày vượt sang No'}</button></div>`:''}</div>`}).join('');
   const nos=group(['No','No/-']).filter(x=>by[x.id]?.con>0);
   if(nos.length){
     h+=`<details class="lvmore"><summary>Nghỉ không lương nhưng vẫn còn phép (${nos.length} người)</summary>`;
-    h+=nos.map(x=>{const p=by[x.id];
+    h+=nos.map(x=>{const p=by[x.id],busy=phBusy==='all|'+x.id,pl=lvPlan(x.days,Math.min(p.con,x.n),false),mv=new Set(pl.items.map(i=>i.date));
+      const nMv=pl.items.reduce((t,i)=>t+(i.code.includes('/-')?.5:1),0);
       return`<div class="lv"><div class="top"><span class="n"><b>${esc(x.name)}</b><br><small>${esc(x.team)} · nghỉ No ${fmt(x.n)} ngày</small></span><span class="bal ok">Còn ${fmt(p.con)} ngày phép</span></div>
-      <small>Bấm vào ngày để chuyển sang P:</small>
-      <div class="chips2">${x.days.map(e=>{const k=e.date+'|'+e.id;return`<button class="sec" data-lv="${esc(k)}" data-code="${e.code==='No'?'P':'P/-'}" ${phBusy===k?'disabled':''}>${esc(dd(e))}</button>`}).join('')}</div></div>`}).join('');
+      <small>Có thể chuyển <b>${fmt(nMv)}</b> ngày No sang P cho đúng số phép còn (các ngày tô xanh). Bấm vào 1 ngày nếu muốn đổi riêng.</small>
+      <div class="chips2">${x.days.map(e=>{const k=e.date+'|'+e.id;return`<button class="sec${mv.has(e.date)?' willp':''}" data-lv="${esc(k)}" data-code="${e.code==='No'?'P':'P/-'}" ${phBusy===k?'disabled':''}>${esc(dd(e))}</button>`}).join('')}</div>
+      ${pl.items.length?`<div class="btns"><button class="primary" data-lvplan="${esc(x.id)}" data-dir="p" ${busy?'disabled':''}>${busy?'Đang đổi…':'Chuyển '+fmt(nMv)+' ngày sang P'}</button></div>`:''}</div>`}).join('');
     h+=`</details>`;
   }
   h+=`<h2 class="sec2">Số phép từng người</h2><input class="search" id="phQ" placeholder="Tìm tên…" value="${esc(phQ)}" autocomplete="off">`;
@@ -794,9 +813,13 @@ function renderPhep(){
   h+=`<p class="hint">Còn lại now = Tồn phép năm − số tháng chưa phát sinh phép, đúng công thức của file phép.</p>`;
   $('app').innerHTML=h;
 }
-async function changeLeaveAll(id){
+async function changeLeaveAll(id,dir){
   if(phBusy)return;
-  const items=ph.entries.filter(e=>e.id===id&&(e.code==='P'||e.code==='P/-')).map(e=>({date:e.date,id:e.id,code:e.code==='P'?'No':'No/-'}));
+  const p=ph.people.find(x=>x.id===id);if(!p||p.con==null)return;
+  const codes=dir==='p'?['No','No/-']:['P','P/-'];
+  const days=ph.entries.filter(e=>e.id===id&&codes.includes(e.code));
+  const n=days.reduce((t,d)=>t+(d.code.includes('/-')?.5:1),0);
+  const items=lvPlan(days,dir==='p'?Math.min(p.con,n):Math.min(-p.con,n),dir!=='p').items;
   if(!items.length)return;
   phBusy='all|'+id;renderPhep();
   try{ph=await api('setLeaveCodes',tok,items,allKey());C.phep={[allKey()]:ph};C.month={};C.day={}}
@@ -1091,7 +1114,7 @@ document.addEventListener('click',e=>{
   if(b.id==='fDel'){delAcc();return}
   if(b.dataset.p){openSheet(b.dataset.p);return}
   if(b.id==='toToday'){if(dirty){note='Bấm Lưu trước khi đổi ngày.';renderDay();return}date=localDay();loadDay();return}
-  if(b.dataset.lvall){changeLeaveAll(b.dataset.lvall);return}
+  if(b.dataset.lvplan){changeLeaveAll(b.dataset.lvplan,b.dataset.dir);return}
   if(b.dataset.lv){changeLeave(b.dataset.lv,b.dataset.code);return}
   if(b.dataset.mode){mode=b.dataset.mode;renderDay();return}
   if(b.dataset.mm){mmode=b.dataset.mm;renderMonth();return}
